@@ -1,0 +1,23 @@
+[project]
+name = "htec-ai"
+version = "0.1.0"
+description = "htec-ai: install AI engineering resources from the HTEC AI Engineering Hub"
+readme = "README.md"
+authors = [
+    { name = "BorisPetkovic70" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "htec-ai-manifest",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+htec-ai = "htec_ai.main:app"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+htec-ai-manifest = { workspace = true }
