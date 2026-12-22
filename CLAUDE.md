@@ -12,7 +12,9 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
   Both are **private and gitignored**: never link to them from ADRs, design docs or other pushed files.
 
 ## Current status (last updated 2026-12-22; keep this section short)
-- **Milestone:** M0 (setup & design). No application code yet, and no git repo yet (branch + PR come with the M0 repo setup).
+- **Milestone:** M0 (setup & design), nearly done. Public GitHub repo; branches `docs/design-adr` (ADRs, ERD,
+  CLAUDE.md) and `chore/repo-setup` (uv workspace, Ruff/mypy/pytest/pip-audit, Makefile, thin CI) pushed.
+  `make ci` green locally. M0 is done when CI is green on GitHub and both PRs are reviewed and merged.
 - **ADR-0001** tech stack: draft done, `proposed`, Stack B (FastAPI). `docs/adr/0001-choose-tech-stack.md`;
   notes: `docs/notes/0001-tech-stack-discussion.md`.
 - **ADR-0002** manifest schema: draft done, `proposed`, required namespaces (group or personal) + strict, versioned schema v1.
@@ -29,9 +31,13 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 1. **Mentor review** of ADR-0001–0004 and the ERD. Ask the mentor: CLI/portal publishing vs PRs to a package repo;
    PyPI vs TestPyPI and package names (provisional: `htec-ai`, `htec-ai-manifest`, `htec-ai-registry`); does HTEC
    have an internal Python index? May the plan PDF be public (gitignored until then)?
-2. **M0 repo setup:** `.gitignore` done (keeps `docs/notes/` + mistakes log private). Next: `git init`, workspace
-   skeleton per ADR-0004, tooling, Makefile, thin CI, public GitHub repo (Boris creates it), PRs.
-3. Follow-up ADRs: ADR-0005 auth (own accounts vs IdP/OIDC, namespaces and membership, CSRF); an adapter ADR
+2. **Finish M0:** open both PRs into `main`, check CI on GitHub, get them merged.
+3. **Next milestone (M1, read path):** choose a semver library (check docs first), SQLAlchemy models + Alembic
+   migration from the ERD, seed ~10 synthetic packages, list/search/filter/detail APIs, portal pages.
+   The manifest Pydantic model (ADR-0002) is its own PR.
+4. **Before the first publish:** give `htec-ai-manifest` a version range in the CLI and registry dependencies
+   (inside the workspace there is none; a published wheel would accept any version).
+5. Follow-up ADRs: ADR-0005 auth (own accounts vs IdP/OIDC, namespaces and membership, CSRF); an adapter ADR
    (install support per type, folder naming for namespaced names, collisions); a package-lifecycle ADR (delete,
    deprecate + `replaced_by`/hidden, yank, update notices; see `docs/notes/0002-manifest-schema-discussion.md`).
 - Other TODOs: check whether Bitbucket renders Markdown footnotes and Mermaid; ask the mentor whether HTEC has a

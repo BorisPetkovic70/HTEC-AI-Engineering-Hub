@@ -67,9 +67,9 @@ Details decided with it:
   * Whether the company already has an internal Python package index.
   * Before relying on it: test that `uv tool install` reads the index from the user's uv configuration.
 * **Checked by:**
-  * CI installs the built CLI wheel into an empty environment and checks that no registry dependencies (FastAPI,
-    SQLAlchemy) are installed.
-  * CI fails if `github.com` or an index URL appears outside configuration.
+  * `make check-cli-deps` (run in CI) fails if the CLI's locked dependency tree (`uv tree --package htec-ai`)
+    contains the registry or a server package (FastAPI, Starlette, SQLAlchemy).
+  * `make check-hosts` (run in CI) fails if a git host or package index host appears in package code.
 
 [^uv-ws]: https://docs.astral.sh/uv/concepts/projects/workspaces/ ("the workspace shares a single lockfile"; checked 2026-12-22, uv 0.14)
 [^uv-tools]: https://docs.astral.sh/uv/concepts/tools/ , https://docs.astral.sh/uv/guides/tools/ (no documented subdirectory or workspace-sibling install; checked 2026-12-22)
