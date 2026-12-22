@@ -5,6 +5,7 @@ versioned packages (skills, agents, workflows, templates), and a **CLI `htec-ai`
 target AI tool expects them (for example `.claude/skills/`) through per-tool **adapters**.
 
 - Full plan (source of truth for scope and milestones M0–M7): `docs/HTEC-AI-Engineering-Hub-Intern-Plan.pdf`
+  (local only, gitignored until the mentor approves publishing it).
 - ADRs live in `docs/adr/` and are written with the `htec-adr` skill (`.claude/skills/htec-adr/SKILL.md`).
   Reserved: 0001 tech stack, 0002 manifest schema, 0003 host-agnostic storage. 0004 repo layout; 0005 is auth.
 - **ADR files are the source of truth for decisions.** This file only points to them; don't copy decision details here.
@@ -52,6 +53,6 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 - **Service layer:** business logic goes in plain functions, not in views or templates, so the portal can be swapped later.
 
 ## Ways of working (from the plan)
-- Short-lived feature branches off `main`; small PRs (< ~400 lines); commits use `feat:`, `fix:`, `docs:`, `test:`.
+- Short-lived feature branches off `main`; small PRs (< ~400 lines); commits use Conventional Commits: `feat|fix|docs|style|refactor|test|chore`, optional scope.
 - Definition of Done: acceptance criteria met, tests pass, lint and type checks clean, no secrets, inputs validated, docs updated.
 - Review feedback is grouped as `[blocking]`, `[should-fix]`, `[nit]`, `[praise]`, each with its consequence.
