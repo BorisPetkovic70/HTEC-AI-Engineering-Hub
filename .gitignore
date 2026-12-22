@@ -1,0 +1,22 @@
+# Private working docs (personal notes, AI mistakes log): kept locally, never pushed
+docs/notes/
+docs/ai-mistakes-log.md
+# Company internship plan: local only until the mentor confirms it may be public
+docs/HTEC-AI-Engineering-Hub-Intern-Plan.pdf
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets and local config
+.env
+.env.*
