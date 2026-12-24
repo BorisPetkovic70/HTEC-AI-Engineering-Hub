@@ -56,7 +56,7 @@ Check every ADR against these before finalizing. The first applies always, the o
 - **Host-agnostic:** decisions touching package storage or repos must not hard-code `github.com`, so that moving to internal Bitbucket is a config swap, not a rewrite.
 - **Tool-agnostic seam:** keep shared logic (CLI/registry) separate from tool-specific logic (Claude Code / Codex adapters).
 - **Security and invariants:** account for untrusted manifests/uploads, checksum integrity, and immutable published versions.
-- **Realistic scope:** the M0–M4 core must be deliverable by an intern within the 2–3 month project.
+- **Realistic scope:** the core (browse, publish, download, CLI install) must be deliverable by an intern within the 2–3 month project.
 
 ## 6. ADR template
 
@@ -95,7 +95,7 @@ Chosen option: **[Option 1]**, because [clear, direct justification tied to the 
 
 ### Context
 
-- Explain the actual situation and priorities, not just the technical problem. "We needed a database" is not enough: say which milestone needs it and what limits the choice.
+- Explain the actual situation and priorities, not just the technical problem. "We needed a database" is not enough: say which feature needs it and what limits the choice. Name the feature, not a milestone code (e.g. M4): readers may never see the plan.
 - Name the forces in tension, for example quick MVP delivery against long-term portability.
 - Include the team's skills and available time when they affect the decision. "The author already knows Python" is a valid driver.
 - Keep it to one short paragraph, two at most.
@@ -139,6 +139,7 @@ When the decision itself changes:
 - Does the decision follow from the Context?
 - Does it pass the guardrails in section 5?
 - Are all `TODO:` markers resolved, or listed for the author?
+- After shortening or rewording: are all conditions, numbers and doubts still there? "Usually works" must not become "works".
 
 When asked to review an ADR, use the same questions and group the feedback as `[blocking]`, `[should-fix]`, `[nit]`, and `[praise]`, explaining the consequence of each point.
 
