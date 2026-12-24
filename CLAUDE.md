@@ -18,14 +18,15 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 - **Now: M1 (registry read path: browse & search).** We follow
   [`docs/plans/browse-and-search.md`](docs/plans/browse-and-search.md). Read it before working on this feature: it has
   the progress table, tasks, decisions and known traps.
-- **Next task:** PR 0 on branch `docs/browse-specs`: write the two specs and ADR-0006 (API under `/api/v1`). No feature
-  code before the specs are approved.
+- **Next task:** PR 1 on branch `feat/manifest-model`: manifest validation, with the `testing` skill. PR 0 (specs
+  `browse-packages` and `view-package`, both approved, and ADR-0006) must be merged first.
 - **Mentor review** of the ADRs and ERD is pending. The mentor lets Boris merge before it, so it doesn't block M1. The
   ADRs stay `proposed` and the ERD a draft until then.
 - **ADR-0001** tech stack: `proposed`
 - **ADR-0002** manifest schema: `proposed`
 - **ADR-0003** storage: `proposed`
 - **ADR-0004** repo layout: `proposed`
+- **ADR-0006** API under `/api/v1`: `proposed` (0005, auth, isn't written yet)
 - **Domain model / ERD:** draft, `docs/design/domain-model.md`
 - **Skills and agents:** drafts of `spec-feature`, `testing`, `review-pr` and the `code-reviewer` agent done (see "Ways of
   working"); not used on a real feature yet.

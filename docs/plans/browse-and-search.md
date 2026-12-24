@@ -47,8 +47,8 @@ Chosen by the author on 2026-12-24:
 
 | Topic | Choice | Why this was preferred |
 |---|---|---|
-| URLs | JSON at `/api/v1/packages/@ns/name`, web pages at `/packages/@ns/name` | No clash between page and API, and a later API version can run next to the first for older CLIs. To be recorded in ADR-0006 |
-| Search | Name, description and tags; "contains"; ignores upper/lower case | Predictable, and finds partial words |
+| URLs | JSON at `/api/v1/packages/@ns/name`, web pages at `/packages/@ns/name` | No clash between page and API, and a later API version can run next to the first for older CLIs. Recorded in ADR-0006 |
+| Search | Name, description and tags; every word must be contained; ignores upper/lower case | Predictable, and finds partial words |
 | Tabs | All, plus one for each of the six package types | Every type can be browsed |
 | Pages | Page numbers, 20 per page, total count in the response | Simple, linkable, works without JavaScript |
 
@@ -124,45 +124,22 @@ List response:
 }
 ```
 
-Seed packages (synthetic). A package is listed after the ones it depends on, because a dependency must already exist:
-
-| Package | Type | Tags | Versions | Depends on | Shows |
-|---|---|---|---|---|---|
-| `@embedded/cpp-coding-guidelines` | skill | cpp, guidelines | 1.0.0 | | A dependency |
-| `@embedded/cpp-code-review` | skill | cpp, code-review | 1.9.0, 1.10.0, 2.0.0-beta.1 | `@embedded/cpp-coding-guidelines` `>=1.0.0, <2.0.0` | Latest is 1.10.0 |
-| `@ana/git-helpers` | skill | git | 1.0.0 | | A personal namespace |
-| `@marko/git-helpers` | skill | git | 0.2.0 | | Same name, other namespace |
-| `@platform/security-reviewer` | agent | security, code-review | 1.0.0 | | |
-| `@web/accessibility-checker` | agent | accessibility, frontend | 1.1.0 | | |
-| `@platform/release-checklist` | workflow | release, git | 1.0.0 | | |
-| `@web/pr-description` | template | git, documentation | 1.0.0 | | |
-| `@platform/postgres-tools` | mcp-config | database, postgresql | 0.1.0 | | |
-| `@ana/explain-code` | prompt | learning | 1.0.0 | | |
-
-The first three come with PR 3, the rest with PR 5.
+The seed packages are listed in [`docs/specs/browse-packages.md`](../specs/browse-packages.md). Load a package after the
+ones it depends on, because a dependency must already exist.
 
 ## Tasks
 
 ### PR 0: specs and decisions (no code)
 
 - [x] Save this plan and point `CLAUDE.md` to it.
-- [ ] `docs/specs/browse-packages.md` with the `spec-feature` skill. Its PR list is PRs 1 to 5.
-- [ ] `docs/specs/view-package.md` with the `spec-feature` skill. Its PR list is PRs 6 and 7.
-- [ ] ADR-0006 with the `htec-adr` skill: the API lives under `/api/v1`. It's hard to change once CLIs are installed and
+- [x] `docs/specs/browse-packages.md` with the `spec-feature` skill (approved 2026-12-24). Its PR list is PRs 1 to 5.
+- [x] `docs/specs/view-package.md` with the `spec-feature` skill (approved 2026-12-24). Its PR list is PRs 6 and 7.
+- [x] ADR-0006 with the `htec-adr` skill: the API lives under `/api/v1`. It's hard to change once CLIs are installed and
   affects several parts, so it needs an ADR and not a line in a spec. The author gives the reasons.
-- [ ] ADR-0003 (still `proposed`): change the download path to `/api/v1/packages/...`.
-- [ ] ADR-0001 (still `proposed`): add the driver, semver and README libraries to the stack table.
+- [x] ADR-0003 (still `proposed`): change the download path to `/api/v1/packages/...`.
+- [x] ADR-0001 (still `proposed`): add the driver, semver and README libraries to the stack table.
 
-Questions to settle in the specs, with a recommended answer:
-
-| Question | Recommended |
-|---|---|
-| A package has only pre-releases, so no latest version | Not in the catalogue, and its detail page returns 404 for now |
-| Sort order | By name, then namespace. Page numbers need a fixed order |
-| Type, tag and keyword together | All must match. A tag matches exactly |
-| Page past the end | Empty list with the correct total |
-| `page=0`, or an unknown type | 422 in the API, a readable error page in the portal |
-| README in the API's detail response | No, only on the page, until the CLI needs it |
+The answers to the open questions are in the specs, under "Rules" and "Small decisions".
 
 **Done when:** the author has approved both specs.
 **Commit:** `docs: Add specs for browsing and viewing packages`
@@ -292,8 +269,9 @@ The riskiest PR: a README is untrusted content shown in a visitor's browser.
 
 - [ ] Read `README.md` from the stored archive in memory, with a size limit and without unpacking to disk.
 - [ ] Turn it into HTML, then clean it with `nh3` and an allowlist of tags, attributes and link types.
-- [ ] Decide what happens to images from other sites: loading them tells that site who is reading. Recommended: don't
-  show them.
+- [ ] Replace images with their description text, and make only `http` and `https` links clickable. Tried on 2026-12-24:
+  markdown-it-py with `html=False` and its own render rule for images, then `nh3.clean` with `url_schemes` and
+  `url_relative="deny"`, gives what the spec asks for.
 - [ ] If the archive or README can't be read, show "README unavailable" and keep the rest of the page working.
 - [ ] Finish: set both specs to `done`, update `CLAUDE.md`, and replace the "Not built yet" list and the illustrative
   examples in the `testing` skill with links to the real files.
