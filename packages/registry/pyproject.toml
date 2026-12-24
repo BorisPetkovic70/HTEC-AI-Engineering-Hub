@@ -1,0 +1,20 @@
+[project]
+name = "htec-ai-registry"
+version = "0.1.0"
+description = "Registry API and web portal for the HTEC AI Engineering Hub"
+readme = "README.md"
+authors = [
+    { name = "BorisPetkovic70" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi>=0.168.4",
+    "htec-ai-manifest",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+htec-ai-manifest = { workspace = true }

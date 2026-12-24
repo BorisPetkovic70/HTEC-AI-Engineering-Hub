@@ -1,0 +1,37 @@
+# Workspace root (ADR-0004): not a package itself; holds shared tool config and dev tools.
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "mypy>=2.5.0",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261220",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade, S bandit (security), SIM simplify, RUF ruff
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest uses plain assert statements
+"packages/*/tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["packages/*/src", "packages/*/tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages"]
+# importlib mode: test files in different packages don't clash by name
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["htec_ai", "htec_ai_manifest", "htec_ai_registry"]
