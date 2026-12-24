@@ -13,9 +13,11 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
   Both are **private and gitignored**: never link to them from ADRs, design docs or other pushed files.
 
 ## Current status (last updated 2026-12-24; keep this section short)
-- **Milestone:** M0 (setup & design), nearly done. Public GitHub repo; branches `docs/design-adr` (ADRs, ERD,
-  CLAUDE.md) and `chore/repo-setup` (uv workspace, Ruff/mypy/pytest/pip-audit, Makefile, thin CI) pushed.
-  `make ci` green locally. M0 is done when CI is green on GitHub and both PRs are reviewed and merged.
+- **Milestone:** M0 (setup & design), nearly done. Merged into `main`: `chore/repo-setup` (uv workspace, tooling, thin
+  CI); CI is green on GitHub. Still to merge, in this order: `docs/design-adr` (ADRs, ERD, CLAUDE.md), then
+  `docs/custom-skills` (project skills, `code-reviewer` agent), which is built on it.
+- **Mentor review:** the mentor is busy and lets Boris merge without waiting for his review. The ADRs stay `proposed`
+  and the ERD a draft until he has reviewed them; this doesn't block M1.
 - **ADR-0001** tech stack: `proposed`
 - **ADR-0002** manifest schema: `proposed`
 - **ADR-0003** storage: `proposed`
@@ -25,10 +27,12 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
   working"); not used on a real feature yet.
 
 ### Next steps
-1. **Mentor review** of ADR-0001–0004 and the ERD. Ask the mentor: CLI/portal publishing vs PRs to a package repo;
-   PyPI vs TestPyPI and package names (provisional: `htec-ai`, `htec-ai-manifest`, `htec-ai-registry`); does HTEC
-   have an internal Python index? May the plan PDF be public (gitignored until then)?
-2. **Finish M0:** open both PRs into `main`, check CI on GitHub, get them merged.
+1. **Finish M0:** merge the two docs PRs above with a merge commit (not squash, because the branches are stacked), then
+   protect `main` (require a PR and a passing `ci` check).
+2. **Mentor review, when he has time** (after merging) of ADR-0001–0004 and the ERD. Ask the mentor: CLI/portal
+   publishing vs PRs to a package repo; PyPI vs TestPyPI and package names (provisional: `htec-ai`,
+   `htec-ai-manifest`, `htec-ai-registry`); does HTEC have an internal Python index? May the plan PDF be public
+   (gitignored until then)?
 3. **Next milestone (M1, read path):** choose a semver library (check docs first), SQLAlchemy models + Alembic
    migration from the ERD, seed ~10 synthetic packages, list/search/filter/detail APIs, portal pages.
    The manifest Pydantic model (ADR-0002) is its own PR.
