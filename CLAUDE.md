@@ -7,17 +7,21 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 - Full plan (source of truth for scope and milestones M0–M7): `docs/HTEC-AI-Engineering-Hub-Intern-Plan.pdf`
   (local only, gitignored until the mentor approves publishing it).
 - ADRs live in `docs/adr/` and are written with the `htec-adr` skill (`.claude/skills/htec-adr/SKILL.md`).
-  Reserved: 0001 tech stack, 0002 manifest schema, 0003 host-agnostic storage. 0004 repo layout; 0005 is auth.
+  Reserved: 0001 tech stack, 0002 manifest schema, 0003 host-agnostic storage. 0004 repo layout; 0005 is auth; 0006 is the API URL layout.
 - **ADR files are the source of truth for decisions.** This file only points to them; don't copy decision details here.
   Discussion notes (reasons, review points) live in `docs/notes/`; the AI mistakes log is `docs/ai-mistakes-log.md`.
   Both are **private and gitignored**: never link to them from ADRs, design docs or other pushed files.
 
 ## Current status (last updated 2026-12-24; keep this section short)
-- **Milestone:** M0 (setup & design), nearly done. Merged into `main`: `chore/repo-setup` (uv workspace, tooling, thin
-  CI); CI is green on GitHub. Still to merge, in this order: `docs/design-adr` (ADRs, ERD, CLAUDE.md), then
-  `docs/custom-skills` (project skills, `code-reviewer` agent), which is built on it.
-- **Mentor review:** the mentor is busy and lets Boris merge without waiting for his review. The ADRs stay `proposed`
-  and the ERD a draft until he has reviewed them; this doesn't block M1.
+- **Done: M0 (setup & design).** The uv workspace, tooling, CI, ADRs, ERD and project skills are merged into `main`; CI
+  is green, and the `protect-main` ruleset requires a PR.
+- **Now: M1 (registry read path: browse & search).** We follow
+  [`docs/plans/browse-and-search.md`](docs/plans/browse-and-search.md). Read it before working on this feature: it has
+  the progress table, tasks, decisions and known traps.
+- **Next task:** PR 0 on branch `docs/browse-specs`: write the two specs and ADR-0006 (API under `/api/v1`). No feature
+  code before the specs are approved.
+- **Mentor review** of the ADRs and ERD is pending. The mentor lets Boris merge before it, so it doesn't block M1. The
+  ADRs stay `proposed` and the ERD a draft until then.
 - **ADR-0001** tech stack: `proposed`
 - **ADR-0002** manifest schema: `proposed`
 - **ADR-0003** storage: `proposed`
@@ -27,17 +31,12 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
   working"); not used on a real feature yet.
 
 ### Next steps
-1. **Finish M0:** merge the two docs PRs above with a merge commit (not squash, because the branches are stacked), then
-   protect `main` (require a PR and a passing `ci` check).
-2. **Mentor review, when he has time** (after merging) of ADR-0001–0004 and the ERD. Ask the mentor: CLI/portal
-   publishing vs PRs to a package repo; PyPI vs TestPyPI and package names (provisional: `htec-ai`,
-   `htec-ai-manifest`, `htec-ai-registry`); does HTEC have an internal Python index? May the plan PDF be public
-   (gitignored until then)?
-3. **Next milestone (M1, read path):** choose a semver library (check docs first), SQLAlchemy models + Alembic
-   migration from the ERD, seed ~10 synthetic packages, list/search/filter/detail APIs, portal pages.
-   The manifest Pydantic model (ADR-0002) is its own PR.
-   On the first low-risk PR (e.g. list/search), try writing the spec with Opus and the code with Sonnet, and note the
-   model, cost, review findings and fix rounds. Keep Opus for risky code (publishing, auth, archives).
+1. **M1:** continue with the next task in the plan file.
+2. **Mentor review, when he has time**, of the ADRs and the ERD. Ask the mentor: CLI/portal publishing vs PRs to a
+   package repo; PyPI vs TestPyPI and package names (provisional: `htec-ai`, `htec-ai-manifest`, `htec-ai-registry`);
+   does HTEC have an internal Python index? May the plan PDF be public (gitignored until then)? Are six type tabs fine
+   instead of the plan's four? Is an LGPL-3.0 database driver (`psycopg`) OK?
+3. **After M1:** ADR-0005 (auth), then the publishing spec. Keep Opus for risky code (publishing, auth, archives).
 4. **Before the first publish** (of our CLI and manifest wheels):
    - give `htec-ai-manifest` a version range in the CLI and registry dependencies (inside the workspace there is
      none; a published wheel would accept any version);
@@ -63,6 +62,7 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 ## Ways of working (from the plan, plus our skills)
 - Building a feature: `spec-feature` (spec and PR list) → `testing` (one PR at a time) → `review-pr` (starts the
   read-only `code-reviewer` agent; the author chooses what to fix) → open the PR.
+- Each milestone has a plan in `docs/plans/`. Every PR updates its progress table and the "Next task" line above.
 - Before an ADR, spec or skill states how a tool behaves, run a small example or check the exact sentence in its docs.
   Try new rules on a real file from the repo.
 - Skills and agents: start with the fewest steps, review rounds and tools that work. Don't repeat what `make ci` checks.
