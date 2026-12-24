@@ -56,8 +56,8 @@ Chosen option: **B**. Each version is stored as one `.tar.gz` archive at `<names
 
 Details decided with it:
 
-* **Downloads go through the registry API** (`GET /packages/{name}/{version}/archive`), never straight from the git
-  host, because the task is to be host-agnostic: and calling GitHub or Bitbucket directly would mean a
+* **Downloads go through the registry API** (`GET /api/v1/packages/{namespace}/{name}/{version}/archive`, see
+  [ADR-0006](0006-version-api-under-api-v1.md)), never straight from the git host, because the task is to be host-agnostic: and calling GitHub or Bitbucket directly would mean a
   different way of calling each host. It also keeps the git credential on the server. The server keeps a local clone
   of the storage repo and serves downloads from it, so a download never calls the git host.
 * **Archive format `.tar.gz`**, unpacked with Python's `tarfile` and `filter="data"`, for its built-in safety
