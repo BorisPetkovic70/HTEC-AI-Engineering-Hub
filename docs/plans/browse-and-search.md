@@ -1,0 +1,320 @@
+# Plan: browse and search the catalogue
+
+The first real feature: a visitor can explore the package catalogue in the portal and through the API. The content is
+seeded by hand, because publishing comes later.
+
+**Done when:** you can find any seeded package by name or tag and open its detail page.
+
+## How to use this file
+
+1. Find the first PR in the progress table that isn't `merged`, then its first unticked task.
+2. Read the spec, ADRs and domain-model rules listed under "Read first".
+3. Follow "How each PR runs".
+4. In the same PR as the work, tick the boxes, and update the progress table and the "Next task" line in `CLAUDE.md`.
+
+ADRs and approved specs win if they disagree with this file. If a task turns out to be wrong, change it here and say why
+in the PR.
+
+## Progress
+
+| PR | Branch | What | Status | GitHub PR |
+|---|---|---|---|---|
+| 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | in progress | |
+| 1 | `feat/manifest-model` | Manifest validation | todo | |
+| 2 | `feat/registry-models` | Database tables and migrations | todo | |
+| 3 | `feat/seed-packages` | Local storage and seed command | todo | |
+| 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
+| 5 | `feat/search-packages` | Search, filters, tabs | todo | |
+| 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
+| 7 | `feat/render-readme` | README on the detail page | todo | |
+
+Status is `todo`, `in progress` or `merged`. A PR can't record its own merge, so the next PR sets it to `merged`.
+
+PRs run in this order, one at a time. PRs 1 to 3 show nothing in the browser: that is the cost of a real schema and real
+archives. PR 4 is the first demo.
+
+## Scope
+
+**In:** tables and migrations, about 10 seeded packages, read API (list, pages, search, filters, detail), portal
+(catalogue, tabs, detail page with README), empty, loading and error states.
+
+**Out:** login, publishing, the git storage repo, the download endpoint, version history, CLI commands, a Docker image
+of the app. Put new ideas here instead of adding them to a PR.
+
+## Decisions
+
+Chosen by the author on 2026-12-24:
+
+| Topic | Choice | Why this was preferred |
+|---|---|---|
+| URLs | JSON at `/api/v1/packages/@ns/name`, web pages at `/packages/@ns/name` | No clash between page and API, and a later API version can run next to the first for older CLIs. Recorded in ADR-0006 |
+| Search | Name, description and tags; every word must be contained; ignores upper/lower case | Predictable, and finds partial words |
+| Tabs | All, plus one for each of the six package types | Every type can be browsed |
+| Pages | Page numbers, 20 per page, total count in the response | Simple, linkable, works without JavaScript |
+
+Libraries (versions and docs checked 2026-12-24):
+
+| Need | Use | Notes |
+|---|---|---|
+| Semantic versions | `semver` 3.2 (BSD-3-Clause) | `semantic-version` was rejected: no release since 2022 |
+| PostgreSQL driver | `psycopg[binary]` 3.3 (LGPL-3.0) | Has Python 3.15 wheels for Linux and Windows |
+| README to HTML | `markdown-it-py` 4.4, then `nh3` 0.3 (MIT) | The markdown-it-py docs say its default settings aren't safe for user content, so `nh3` cleans the HTML with an allowlist |
+| Settings | `pydantic-settings` 2.16 (MIT) | Reads environment variables, so hosts and URLs stay out of the code |
+| Database | SQLAlchemy 2.1, Alembic 1.20, `postgres:19.0` image | From ADR-0001 |
+| Database tests | `testcontainers` 4.16 (Apache-2.0) | From ADR-0001 |
+| Portal | Jinja2 3.1, Bootstrap 5.3.9, htmx 2.0.11 | From ADR-0001. The CSS and JS files are copied into the repo, so pages load nothing from other sites |
+
+**Sync, not async:** routes are normal `def` functions with sync SQLAlchemy. FastAPI runs them in a threadpool, and the
+code is easier to read.
+
+## How each PR runs
+
+1. The author creates the branch: `git checkout main && git pull && git checkout -b <branch>`.
+2. Use the `testing` skill. Rules get failing tests first, then one pause while the author checks the test table, then
+   the code. Routes, templates and seed content are tested afterwards, in the same PR.
+3. Try it by hand ("Try it" below), then run `make ci`.
+4. The author commits. AI assistants never run `git add`, `git commit` or `git push` here.
+5. Use the `review-pr` skill. The author chooses which findings to fix.
+6. Open the PR, wait for green CI, and merge with a merge commit.
+
+Keep each PR under about 400 changed lines, not counting `uv.lock` and `static/vendor/`. If PR 2 or 3 goes over, split
+it: settings and Compose from the models, or storage from the seed command.
+
+## Shared shapes (draft until the specs are approved)
+
+Later PRs build on these, so change them here first.
+
+Code layout in `packages/registry/src/htec_ai_registry/`:
+
+| Path | Holds | Added in |
+|---|---|---|
+| `config.py` | Settings from the environment | PR 2 |
+| `db.py`, `models.py`, `migrations/` | Engine and sessions, tables, Alembic migrations | PR 2 |
+| `storage.py` | `Storage` interface and `LocalStorage` | PR 3 |
+| `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3 |
+| `seed.py` | The seed command | PR 3 |
+| `api/` | JSON routes under `/api/v1` | PR 4 |
+| `portal/` | Page routes, `templates/`, `static/` | PR 4 |
+
+`create_app()` in `app.py` stays the only entry point and keeps `/health`. The API and the portal call the same service
+functions, for example:
+
+```text
+list_packages(session, *, q=None, type=None, tag=None, page=1, per_page=20)
+get_package(session, *, namespace, name)
+```
+
+List response:
+
+```json
+{
+  "items": [
+    {
+      "name": "@embedded/cpp-code-review",
+      "type": "skill",
+      "description": "C++ code review workflow",
+      "tags": ["cpp", "code-review"],
+      "targets": ["claude", "codex"],
+      "latest_version": "1.10.0"
+    }
+  ],
+  "total": 10,
+  "page": 1,
+  "per_page": 20
+}
+```
+
+The seed packages are listed in [`docs/specs/browse-packages.md`](../specs/browse-packages.md). Load a package after the
+ones it depends on, because a dependency must already exist.
+
+## Tasks
+
+### PR 0: specs and decisions (no code)
+
+- [x] Save this plan and point `CLAUDE.md` to it.
+- [x] `docs/specs/browse-packages.md` with the `spec-feature` skill (approved 2026-12-24). Its PR list is PRs 1 to 5.
+- [x] `docs/specs/view-package.md` with the `spec-feature` skill (approved 2026-12-24). Its PR list is PRs 6 and 7.
+- [x] ADR-0006 with the `htec-adr` skill: the API lives under `/api/v1`. It's hard to change once CLIs are installed and
+  affects several parts, so it needs an ADR and not a line in a spec. The author gives the reasons.
+- [x] ADR-0003 (still `proposed`): change the download path to `/api/v1/packages/...`.
+- [x] ADR-0001 (still `proposed`): add the driver, semver and README libraries to the stack table.
+
+The answers to the open questions are in the specs, under "Rules" and "Small decisions".
+
+**Done when:** the author has approved both specs.
+**Commit:** `docs: Add specs for browsing and viewing packages`
+
+### PR 1: manifest validation (`feat/manifest-model`)
+
+**Read first:** ADR-0002 (field table, "Checked by").
+
+- [ ] Add `semver` to `packages/manifest`.
+- [ ] `Manifest` and `Dependency` Pydantic models that refuse unknown fields and enforce every rule in the field table.
+- [ ] `parse_manifest(text)`, using `yaml.safe_load` only. YAML that isn't a mapping gives a clear error.
+- [ ] Dependency range check: split on commas, then check each comparator.
+
+**Tests first:** each item in ADR-0002's "Checked by" list, except the archive ones, which belong to publishing. Use the
+"Invalid manifests" pattern in the `testing` skill: change one field of a valid manifest and check which field was
+refused.
+
+**Try it:** parse the example manifest from ADR-0002, then break one field and read the error.
+**Done when:** the example is accepted, and each broken variant is refused with the right field named.
+**Commit:** `feat(manifest): Add manifest v1 validation`
+
+### PR 2: database tables and migrations (`feat/registry-models`)
+
+**Read first:** the entity diagram and "Rules the diagram can't show" in the domain model; section 9 of the `testing`
+skill.
+
+- [ ] `compose.yaml` with `postgres:19.0`, on host port 5433.
+- [ ] `config.py`, `.env.example`, and `!.env.example` in `.gitignore`.
+- [ ] `db.py` and `models.py`: `users`, `groups`, `memberships`, `packages`, `versions`, `dependencies`. Name every
+  constraint.
+- [ ] Alembic with the first migration. Read it line by line, because autogenerate doesn't detect everything.
+- [ ] `packages/registry/tests/conftest.py`: one PostgreSQL container per test run, tables created by the migrations,
+  rollback after each test.
+- [ ] Makefile: `db` and `migrate` targets; add `psycopg` and `alembic` to the `check-cli-deps` pattern.
+- [ ] README: how to start the database, and that `make test` now needs Docker.
+
+**Tests:** a duplicate handle, namespace, package in one group, and version of one package are each refused; the same
+package name in two groups is accepted; migrations run up and down; models and migrations match.
+
+**Try it:** `make db migrate`, then list the tables with `psql` inside the container.
+**Done when:** the tables exist locally, and CI passes with a real PostgreSQL.
+**Commit:** `feat(registry): Add database models and first migration`
+
+### PR 3: local storage and seed command (`feat/seed-packages`)
+
+**Read first:** ADR-0003 (the `Storage` interface and storage key); "Latest version", "Type is fixed" and "Dependencies
+must exist" in the domain model.
+
+- [ ] `storage.py`: the interface with `put`, `get` and `exists`, and `LocalStorage`. Needed now because the domain model
+  says the README is read from the stored archive.
+- [ ] A service that validates the manifest, builds the `.tar.gz`, computes the SHA-256, stores the archive, inserts the
+  rows and updates `latest_version_id`. Publishing will add permissions, the lock and git later; don't build those now.
+- [ ] `seed.py` and `make seed`: synthetic users, groups and memberships, then the package folders.
+- [ ] The first three seed packages.
+
+**Tests first:** `put` on an existing key fails and leaves the bytes unchanged; a key can't point outside the storage
+folder; 1.10.0 is newer than 1.9.0; a pre-release is never the latest; the stored checksum equals the one `hashlib` gives
+for the stored file; seeding twice adds nothing.
+
+**Try it:** run `make seed` twice, then look at the rows and the storage folder.
+**Done when:** there are three packages after both runs, and the archives are on disk.
+**Commit:** `feat(registry): Add local storage and seed command`
+
+### PR 4: catalogue list (`feat/list-packages`)
+
+**Read first:** `docs/specs/browse-packages.md`, ADR-0006.
+
+- [ ] `services/catalogue.py` with `list_packages`: one page of results and the total count.
+- [ ] `GET /api/v1/packages` with `page` and `per_page` (at most 100).
+- [ ] Portal home page: base layout, a card per package with a type badge, page links.
+- [ ] Bootstrap and htmx in `static/vendor/`, with their versions and licences noted. Exclude only that folder in
+  `make check-hosts`.
+- [ ] `make dev`, on port 8001.
+- [ ] Check that a built wheel contains the templates and static files.
+
+**Tests:** the order is fixed; page 2 continues where page 1 stopped; the total counts all results; a page past the end is
+empty; a package name containing HTML is shown as text; an empty catalogue shows its message.
+
+**Try it:** `make dev`, open the home page, then add `?per_page=2&page=2`.
+**Done when:** the browser and the API show the same seeded packages.
+**Commit:** `feat(registry): List packages in the API and portal`
+
+**Experiment:** write this PR's code with Sonnet instead of Opus. Note the model, cost, review findings and fix rounds.
+
+### PR 5: search, filters and tabs (`feat/search-packages`)
+
+**Read first:** `docs/specs/browse-packages.md`.
+
+- [ ] `q`, `type` and `tag` in the service, the API and the page.
+- [ ] Tabs for All and the six types, tags as links, and a search box. Changing one filter keeps the others and goes back
+  to page 1.
+- [ ] Plain links and a plain form. htmx only swaps the results and shows the loading indicator.
+- [ ] Empty state: "No packages found".
+- [ ] The other seven seed packages.
+
+**Tests:** finds by name, description and tag; ignores upper/lower case; `%` and `_` are searched as plain text; filters
+combine; a tag matches exactly (`cpp` doesn't match a tag `cpp-tools`); no matches shows the message.
+
+**Try it:** search `cpp`, click a tag, change tabs, then repeat with JavaScript turned off.
+**Done when:** every seeded package can be found by name and by tag.
+**Commit:** `feat(registry): Search and filter packages`
+
+### PR 6: package detail and error pages (`feat/package-detail`)
+
+**Read first:** `docs/specs/view-package.md`.
+
+- [ ] `get_package` in the catalogue service.
+- [ ] `GET /api/v1/packages/{namespace}/{name}` and the page `/packages/{namespace}/{name}`: description, type, targets,
+  tags, latest version, author, publish date and dependencies.
+- [ ] Dependencies link to their own detail pages.
+- [ ] 404 for an unknown package. 503 with a clear message if the database is down. The API returns JSON errors, the
+  portal returns pages.
+
+**Tests:** shows the latest version and not the pre-release; `@ana/git-helpers` and `@marko/git-helpers` aren't mixed up;
+an unknown package gives 404; an error response holds no SQL, path or stack trace.
+
+**Try it:** click every catalogue card, open an unknown package, then stop the database and reload.
+**Done when:** every card opens the right detail page.
+**Commit:** `feat(registry): Show package details`
+
+### PR 7: README on the detail page (`feat/render-readme`)
+
+The riskiest PR: a README is untrusted content shown in a visitor's browser.
+
+**Read first:** `docs/specs/view-package.md`; "Showing package content" and "Archives" in
+`.claude/skills/review-pr/references/security.md`.
+
+- [ ] Read `README.md` from the stored archive in memory, with a size limit and without unpacking to disk.
+- [ ] Turn it into HTML, then clean it with `nh3` and an allowlist of tags, attributes and link types.
+- [ ] Replace images with their description text, and make only `http` and `https` links clickable. Tried on 2026-12-24:
+  markdown-it-py with `html=False` and its own render rule for images, then `nh3.clean` with `url_schemes` and
+  `url_relative="deny"`, gives what the spec asks for.
+- [ ] If the archive or README can't be read, show "README unavailable" and keep the rest of the page working.
+- [ ] Finish: set both specs to `done`, update `CLAUDE.md`, and replace the "Not built yet" list and the illustrative
+  examples in the `testing` skill with links to the real files.
+
+**Tests first:** `<script>`, `javascript:` links, `onclick` and `hx-*` attributes don't survive; headings, lists, links
+and code blocks do; a README over the limit and a missing archive both show the message.
+
+**Try it:** open each seeded package, then a test package whose README tries to run a script.
+**Done when:** the final check below passes.
+**Commit:** `feat(registry): Render package READMEs safely`
+
+## Known traps
+
+- **Ports:** 5432 and 8000 are often taken by other local projects, so we use 5433 for the database and 8001 for the app.
+- **`make check-hosts` and Bootstrap:** the licence comment in Bootstrap's CSS contains a git host, so CI fails unless
+  `static/vendor/` is excluded.
+- **`.env.example`:** `.gitignore` ignores `.env.*`, so the example file stays out of git unless it is allowed explicitly.
+- **Circular foreign key:** `packages.latest_version_id` points at `versions`, and `versions.package_id` points back. The
+  first one needs `use_alter=True` and a name, so that it is added after both tables exist.
+- **`semver` ranges:** `Version.match()` takes one comparator, so `>=1.0.0, <2.0.0` must be split first.
+- **Version order:** sort with `semver`, never as text: as text, `1.9.0` comes after `1.10.0`.
+- **Search text:** `%` and `_` are wildcards in SQL `LIKE`, so escape them.
+- **Seed content:** `make check-hosts` also scans the seed packages, so they can't mention a git host.
+
+## Not checked yet
+
+- That testcontainers works in the CI runner. PR 2's CI run will show it.
+- That the build tool puts templates and static files into the wheel. Checked in PR 4.
+
+## Open questions for the mentor
+
+- Is a tab for each of the six package types fine? The original scope lists four: skills, agents, workflows, templates.
+- Is a driver under LGPL-3.0 (`psycopg`) acceptable, and is there a list of approved licences?
+- Review of the domain model. If it changes after PR 2, we add a migration; there is no real data to lose.
+
+## Final check
+
+From a fresh clone of `main`, with Docker running:
+
+1. `make install db migrate seed dev`, then open `http://localhost:8001`.
+2. Find each seeded package by name, then by tag, and open its detail page with README.
+3. Click all seven tabs, search `zzz`, and open `/packages/@embedded/missing`.
+4. Stop the database and reload: a clear error page.
+5. Turn JavaScript off: search, tabs and page links still work.
+6. `curl "http://localhost:8001/api/v1/packages?q=cpp&type=skill"` returns the same packages as the page.
+7. `make ci` passes locally and in CI.

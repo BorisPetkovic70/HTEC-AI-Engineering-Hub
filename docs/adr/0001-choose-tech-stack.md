@@ -64,7 +64,7 @@ Option C was rejected because the author has never used React and must understan
 separate frontend app would be code he can't review. The portal is server-rendered; if React is wanted later, a new ADR
 can supersede that part of this decision.
 
-**Stack (versions checked 2026-12-17):**
+**Stack (versions checked 2026-12-17; rows marked * added and checked 2026-12-24):**
 
 | Part | Choice |
 |---|---|
@@ -72,6 +72,10 @@ can supersede that part of this decision.
 | Registry API | FastAPI (0.168.x, MIT)[^pypi] with Pydantic |
 | Database | PostgreSQL 19 |
 | DB access | SQLAlchemy 2.1 + Alembic migrations[^sqla] |
+| Database driver * | `psycopg` 3.3 (LGPL-3.0)[^psycopg] |
+| Settings * | `pydantic-settings` 2.16 (MIT), read from environment variables[^settings] |
+| Version numbers * | `semver` 3.2 (BSD-3-Clause)[^semver] |
+| README to HTML * | `markdown-it-py` 4.4 (MIT), then cleaned with `nh3` 0.3 (MIT), because the first one's docs recommend a sanitizer for untrusted content[^markdown] |
 | Portal | Jinja2 templates[^fastapi] + htmx 2.x[^htmx] + Bootstrap 5.3 (MIT)[^bs] |
 | CLI | Typer (MIT)[^typer], installed with `uv tool install` / pipx[^uv] |
 | Quality | Ruff (lint + format, incl. "S" security rules)[^ruff], mypy[^mypy], pytest + testcontainers PostgreSQL[^tc], pip-audit[^pipaudit] |
@@ -112,6 +116,10 @@ can supersede that part of this decision.
 [^pypi]: https://pypi.org/project/fastapi/ , https://pypi.org/project/SQLAlchemy/ (checked 2026-12-17)
 [^pg]: https://www.postgresql.org/support/versioning/ (checked 2026-12-17)
 [^sqla]: https://www.sqlalchemy.org/ , https://alembic.sqlalchemy.org/ (checked 2026-12-16)
+[^psycopg]: https://pypi.org/project/psycopg/ (checked 2026-12-24)
+[^settings]: https://pypi.org/project/pydantic-settings/ (checked 2026-12-24)
+[^semver]: https://python-semver.readthedocs.io/ , https://pypi.org/project/semver/ (checked 2026-12-24)
+[^markdown]: https://markdown-it-py.readthedocs.io/en/latest/security.html , https://pypi.org/project/nh3/ (checked 2026-12-24)
 [^htmx]: https://htmx.org/ (checked 2026-12-16; 4.0 released but 2.x is still the npm "latest" tag)
 [^bs]: https://getbootstrap.com/ (checked 2026-12-17; 6.0 is alpha, 5.3.x is the latest stable)
 [^typer]: https://typer.tiangolo.com/ (checked 2026-12-16)
