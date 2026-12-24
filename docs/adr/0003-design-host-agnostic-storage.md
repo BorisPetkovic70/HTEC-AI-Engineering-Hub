@@ -61,9 +61,12 @@ Details decided with it:
   different way of calling each host. It also keeps the git credential on the server. The server keeps a local clone
   of the storage repo and serves downloads from it, so a download never calls the git host.
 * **Archive format `.tar.gz`**, unpacked with Python's `tarfile` and `filter="data"`, for its built-in safety
-  checks when extracting. The filter rejects absolute paths, `..`, links pointing outside and special files; it is
-  the default since Python 3.14[^tarfile] but is written explicitly so reviewers see it. Upload size and unpacked
-  size are limited; the values are set when publishing is built.
+  checks when extracting. The filter refuses special files and anything that would land outside the target folder; it
+  is the default since Python 3.14[^tarfile] but is written explicitly so reviewers see it. It is not enough on its
+  own: it accepts links that stay inside the folder, and it changes some names instead of refusing them (`/evil.txt`
+  becomes `evil.txt`, `a/../b.txt` becomes `b.txt`). So the registry checks every archive entry before unpacking: only
+  regular files, no absolute paths, no `..`. Upload size and unpacked size are limited; the values are set when
+  publishing is built.
 * **Publishes take turns with a PostgreSQL advisory lock**: a transaction-level lock (`pg_advisory_xact_lock`),
   which PostgreSQL releases automatically when the transaction commits or rolls back; a session-level lock would stay
   held after a rollback[^pg-lock]. Validation and hashing happen first; the lock is held only for these steps:
@@ -113,7 +116,8 @@ Details decided with it:
     package-approval work.
   * Upload and unpacked size limits; cleanup of unreferenced files.
 * **Checked by:**
-  * Tests with malicious archives: `..` paths, absolute paths, links pointing outside, an oversized archive.
+  * Tests with malicious archives: `..` paths, absolute paths, links (pointing inside or outside the
+    folder), an oversized archive.
   * A test that two simultaneous publishes (different packages) both succeed.
   * A test that a publish waiting too long for the lock fails with "server busy" (whether PostgreSQL's
     `lock_timeout` applies to advisory locks is not stated in its docs, so the test decides the mechanism).
@@ -124,7 +128,7 @@ Details decided with it:
   * CI fails if `github.com` appears outside configuration.
 
 [^gh-archive]: https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives , https://github.blog/changelog/2023-01-30-git-archive-checksums-may-change/ (checked 2026-12-21)
-[^tarfile]: https://docs.python.org/3.14/library/tarfile.html#extraction-filters (default filter changed to `data` in 3.14; checked 2026-12-21)
+[^tarfile]: https://docs.python.org/3.15/library/tarfile.html#extraction-filters (default filter changed to `data` in 3.14; checked 2026-12-24)
 [^pg-lock]: https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS (PostgreSQL 19; checked 2026-12-22)
 [^gh-deploy-key]: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys ("an SSH key that grants access to a single repository", write access optional; checked 2026-12-22)
 [^gh-protect]: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches (checked 2026-12-22)
