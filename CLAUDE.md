@@ -1,0 +1,58 @@
+# HTEC AI Engineering Hub
+
+An internal "npm for AI engineering resources": a **registry API + web portal** for publishing and browsing
+versioned packages (skills, agents, workflows, templates), and a **CLI `htec-ai`** that installs them where the
+target AI tool expects them (for example `.claude/skills/`) through per-tool **adapters**.
+
+- Full plan (source of truth for scope and milestones M0–M7): `docs/HTEC-AI-Engineering-Hub-Intern-Plan.pdf`
+  (local only, gitignored until the mentor approves publishing it).
+- ADRs live in `docs/adr/` and are written with the `htec-adr` skill (`.claude/skills/htec-adr/SKILL.md`).
+  Reserved: 0001 tech stack, 0002 manifest schema, 0003 host-agnostic storage. 0004 repo layout; 0005 is auth.
+- **ADR files are the source of truth for decisions.** This file only points to them; don't copy decision details here.
+  Discussion notes (reasons, review points) live in `docs/notes/`; the AI mistakes log is `docs/ai-mistakes-log.md`.
+  Both are **private and gitignored**: never link to them from ADRs, design docs or other pushed files.
+
+## Current status (last updated 2026-12-22; keep this section short)
+- **Milestone:** M0 (setup & design), nearly done. Public GitHub repo; branches `docs/design-adr` (ADRs, ERD,
+  CLAUDE.md) and `chore/repo-setup` (uv workspace, Ruff/mypy/pytest/pip-audit, Makefile, thin CI) pushed.
+  `make ci` green locally. M0 is done when CI is green on GitHub and both PRs are reviewed and merged.
+- **ADR-0001** tech stack: draft done, `proposed`, Stack B (FastAPI). `docs/adr/0001-choose-tech-stack.md`;
+  notes: `docs/notes/0001-tech-stack-discussion.md`.
+- **ADR-0002** manifest schema: draft done, `proposed`, required namespaces (group or personal) + strict, versioned schema v1.
+  `docs/adr/0002-define-manifest-schema.md`; notes: `docs/notes/0002-manifest-schema-discussion.md`.
+- **ADR-0003** storage: draft done, `proposed`, archives behind a `Storage` interface, git storage repo first,
+  downloads via the registry API, advisory lock + transaction. `docs/adr/0003-design-host-agnostic-storage.md`;
+  notes: `docs/notes/0003-storage-discussion.md`.
+- **ADR-0004** repo layout: draft done, `proposed`, uv workspace (`manifest`, `registry`, `cli`); CLI + manifest
+  wheels published to a configurable public index. `docs/adr/0004-structure-repo-as-uv-workspace.md`;
+  notes: `docs/notes/repo-layout-discussion.md`.
+- **Domain model / ERD:** draft done, `docs/design/domain-model.md`; notes: `docs/notes/domain-model-discussion.md`.
+
+### Next steps
+1. **Mentor review** of ADR-0001–0004 and the ERD. Ask the mentor: CLI/portal publishing vs PRs to a package repo;
+   PyPI vs TestPyPI and package names (provisional: `htec-ai`, `htec-ai-manifest`, `htec-ai-registry`); does HTEC
+   have an internal Python index? May the plan PDF be public (gitignored until then)?
+2. **Finish M0:** open both PRs into `main`, check CI on GitHub, get them merged.
+3. **Next milestone (M1, read path):** choose a semver library (check docs first), SQLAlchemy models + Alembic
+   migration from the ERD, seed ~10 synthetic packages, list/search/filter/detail APIs, portal pages.
+   The manifest Pydantic model (ADR-0002) is its own PR.
+4. **Before the first publish:** give `htec-ai-manifest` a version range in the CLI and registry dependencies
+   (inside the workspace there is none; a published wheel would accept any version).
+5. Follow-up ADRs: ADR-0005 auth (own accounts vs IdP/OIDC, namespaces and membership, CSRF); an adapter ADR
+   (install support per type, folder naming for namespaced names, collisions); a package-lifecycle ADR (delete,
+   deprecate + `replaced_by`/hidden, yank, update notices; see `docs/notes/0002-manifest-schema-discussion.md`).
+- Other TODOs: check whether Bitbucket renders Markdown footnotes and Mermaid; ask the mentor whether HTEC has a
+  list of approved open-source licences. Pico CSS is unmaintained, so don't use it.
+
+## Project guardrails (from the plan; apply always)
+- **Public-safe:** the repo is public on GitHub first. No proprietary information, internal URLs, secrets or client data. Synthetic data only.
+- **Host-agnostic:** never hard-code `github.com`. Hosts and URLs go in config, so moving to Bitbucket is a config swap.
+  The same idea applies to CI: keep it "thin" (`make lint` / `make test`, with the logic in the Makefile).
+- **Tool-agnostic seam:** shared CLI/registry logic stays separate from tool-specific adapters (Claude Code, Codex).
+- **Security invariants:** manifests and uploads are untrusted; verify checksums; published versions are immutable.
+- **Service layer:** business logic goes in plain functions, not in views or templates, so the portal can be swapped later.
+
+## Ways of working (from the plan)
+- Short-lived feature branches off `main`; small PRs (< ~400 lines); commits use Conventional Commits: `feat|fix|docs|style|refactor|test|chore`, optional scope.
+- Definition of Done: acceptance criteria met, tests pass, lint and type checks clean, no secrets, inputs validated, docs updated.
+- Review feedback is grouped as `[blocking]`, `[should-fix]`, `[nit]`, `[praise]`, each with its consequence.
