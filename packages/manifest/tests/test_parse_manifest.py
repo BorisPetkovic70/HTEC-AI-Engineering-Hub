@@ -78,8 +78,21 @@ def test_rejects_yaml_alias() -> None:
         parse_manifest(text)
 
 
-def test_newer_schema_version_gives_one_clear_error() -> None:
-    text = ADR_EXAMPLE.replace("schema_version: 1", "schema_version: 2") + "license: MIT\n"
+def test_rejects_yaml_merge_key() -> None:
+    text = ADR_EXAMPLE + '<<: {name: "@ana/other"}\n'
 
-    with pytest.raises(ManifestError, match="schema_version 2 is not supported"):
+    with pytest.raises(ManifestError, match="merge keys are not allowed"):
+        parse_manifest(text)
+
+
+@pytest.mark.parametrize(
+    "schema_version",
+    ["2", "0x" + "f" * 5000],  # Python refuses to print a number as long as the second one
+    ids=["newer", "huge"],
+)
+def test_unsupported_schema_version_gives_one_clear_error(schema_version: str) -> None:
+    text = ADR_EXAMPLE.replace("schema_version: 1", f"schema_version: {schema_version}")
+    text += "license: MIT\n"
+
+    with pytest.raises(ManifestError, match="schema_version is not supported"):
         parse_manifest(text)

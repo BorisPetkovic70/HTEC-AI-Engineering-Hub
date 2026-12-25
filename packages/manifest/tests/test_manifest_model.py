@@ -74,8 +74,10 @@ def test_accepts_values_at_the_limits(
         ("description", "x" * 301),
         ("description", ""),
         ("description", "   "),
+        ("description", "a\x00b"),  # PostgreSQL can't store a null character
         ("tags", [f"tag-{number}" for number in range(11)]),
         ("tags", ["Code Review"]),
+        ("tags", ["cpp tools"]),
         ("tags", ["cpp", "cpp"]),
         ("targets", []),
         ("targets", ["cursor"]),
@@ -93,6 +95,7 @@ def test_accepts_values_at_the_limits(
         ("files", ["README.md", "..\\secrets.txt"]),
         ("files", ["README.md", "C:/secrets.txt"]),
         ("files", ["README.md", "a\x00.md"]),
+        ("files", ["README.md", "a\x9b.md"]),  # starts a command in some terminals
     ],
 )
 def test_rejects_invalid_field(

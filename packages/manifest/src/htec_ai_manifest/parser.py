@@ -12,10 +12,10 @@ class ManifestError(ValueError):
 
 
 class _StrictLoader(yaml.SafeLoader):
-    """`yaml.SafeLoader` that also refuses repeated keys and aliases.
+    """`yaml.SafeLoader` that also refuses repeated keys, merge keys (`<<`) and aliases.
 
-    Normally the last repeated key silently wins, and aliases of aliases let a tiny file grow into
-    billions of values.
+    Normally one of two repeated or merged values silently wins, and aliases of aliases let a tiny
+    file grow into billions of values.
     """
 
     def compose_node(self, parent: Any, index: Any) -> yaml.Node | None:
@@ -27,6 +27,8 @@ class _StrictLoader(yaml.SafeLoader):
         node = super().compose_mapping_node(anchor)
         seen = set()
         for key, _ in node.value:
+            if key.tag == "tag:yaml.org,2002:merge":
+                raise ManifestError("YAML merge keys are not allowed")
             if isinstance(key, yaml.ScalarNode):
                 if key.value in seen:
                     line = key.start_mark.line + 1
@@ -62,7 +64,6 @@ def parse_manifest(text: str) -> Manifest:
     schema_version = data.get("schema_version")
     if type(schema_version) is int and schema_version not in SUPPORTED_SCHEMA_VERSIONS:
         supported = ", ".join(str(version) for version in sorted(SUPPORTED_SCHEMA_VERSIONS))
-        raise ManifestError(
-            f"schema_version {schema_version} is not supported (supported: {supported})"
-        )
+        # The number isn't shown: Python refuses to print one with thousands of digits.
+        raise ManifestError(f"this schema_version is not supported (supported: {supported})")
     return Manifest.model_validate(data)

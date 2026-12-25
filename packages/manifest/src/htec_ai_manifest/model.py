@@ -1,6 +1,7 @@
 """Manifest v1: the fields and their rules (docs/adr/0002-define-manifest-schema.md)."""
 
 import re
+import unicodedata
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -59,11 +60,13 @@ def _check_version_range(value: str) -> str:
 def _check_description(value: str) -> str:
     if not value.strip():
         raise ValueError("must not be blank")
+    if "\0" in value:  # PostgreSQL can't store it
+        raise ValueError("must not contain a null character")
     return value
 
 
 def _check_file_path(value: str) -> str:
-    if "\\" in value or any(ord(character) < 32 for character in value):
+    if "\\" in value or any(unicodedata.category(character) == "Cc" for character in value):
         raise ValueError("must use / between folders, without backslashes or control characters")
     if value.startswith("/") or _WINDOWS_DRIVE.match(value):
         raise ValueError("must be a relative path")
