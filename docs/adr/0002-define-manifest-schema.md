@@ -88,16 +88,16 @@ files: [README.md, SKILL.md, references/memory-safety.md]
 
 | Field | Required | Rules |
 |---|---|---|
-| *(whole file)* | — | Parsed with `yaml.safe_load` only[^pyyaml]; unknown fields rejected (Pydantic `extra='forbid'`)[^pydantic-config] |
+| *(whole file)* | — | Parsed with PyYAML's `SafeLoader` or a stricter subclass only[^pyyaml]; duplicate keys, YAML aliases and merge keys (`<<`) rejected; unknown fields rejected (Pydantic `extra='forbid'`)[^pydantic-config] |
 | `schema_version` | yes | Must be `1` |
 | `name` | yes | `@namespace/name`; namespace always required; group namespaces are created by an admin and owned by a group; every user gets one personal namespace named after their handle; both parts: lowercase letters, digits, single hyphens (e.g. `cpp-code-review`); namespace ≤ 32, name ≤ 64 characters (initial limits); namespace names must be public-safe (no client or confidential project names) |
 | `version` | yes | Semantic Versioning 2.0.0[^semver]; pre-release allowed (`1.0.0-beta.1`); build metadata (`+…`) forbidden |
 | `type` | yes | One of `skill`, `agent`, `workflow`, `template`, `mcp-config`, `prompt` |
-| `description` | yes | ≤ 300 characters |
-| `tags` | no | ≤ 10; same characters as name parts |
-| `targets` | yes | At least one of `claude`, `codex`; the list grows when adapters are added |
-| `dependencies` | no | List of `{name, version}`; `name` must include a namespace; `version` is a comparator range, e.g. `>=1.0.0, <2.0.0` |
-| `files` | yes | Relative paths only: no `..`, no absolute paths, no symlinks, no duplicates; must include `README.md`; `CHANGELOG.md` optional; the uploaded archive must contain exactly these files (no more, no fewer), otherwise publishing is rejected |
+| `description` | yes | ≤ 300 characters; not blank; no null character |
+| `tags` | no | ≤ 10; same characters as name parts; no duplicates |
+| `targets` | yes | At least one of `claude`, `codex`; no duplicates; the list grows when adapters are added |
+| `dependencies` | no | List of `{name, version}`; `name` must include a namespace; `version` is a comparator range, e.g. `>=1.0.0, <2.0.0`, where every part needs an operator (`==1.0.0`, not `1.0.0`); no package twice, and not the package itself |
+| `files` | yes | Relative paths only: no `..`, no absolute paths, no symlinks, no duplicates; `/` between folders, no `\`, no `.` or empty parts, no drive letters, no control characters; must include `README.md`; `CHANGELOG.md` optional; the uploaded archive must contain exactly these files (no more, no fewer), otherwise publishing is rejected |
 
 Deliberately **not** in the manifest: repository URLs (hosts live in configuration), checksums (computed by the
 registry when a version is published), the author (recorded by the registry from the logged-in user), and install
@@ -139,9 +139,10 @@ Build metadata is forbidden because semver says it "MUST be ignored when determi
     packages and versions, and how the CLI tells users about updates and yanked versions.
 * **Checked by:**
   * Unit tests with invalid manifests: unknown field, `..` in a path, absolute path, build metadata, name without a namespace,
-    dependency without a namespace, missing `README.md`, an archive with a file not listed in `files` or missing a listed one.
-  * Ruff's flake8-bandit ("S") security rules in CI, including S506 `unsafe-yaml-load`, which flags any use of
-    `yaml.load` so that only `yaml.safe_load` reaches untrusted manifests[^ruff].
+    dependency without a namespace, duplicate key, YAML alias, YAML merge key, missing `README.md`, an archive with a file not listed in `files` or missing a listed one.
+  * A unit test with a YAML tag that would run Python code in an unsafe loader: it must be rejected.
+  * Ruff's flake8-bandit ("S") security rules in CI, including S506 `unsafe-yaml-load`, which flags unsafe `yaml.load`
+    calls[^ruff]. It doesn't check our own loader class, so the unit test above is what protects that.
 
 [^semver]: https://semver.org/ (Semantic Versioning 2.0.0; rules 2, 3, 9, 10; checked 2026-12-17)
 [^pyyaml]: https://pyyaml.org/wiki/PyYAMLDocumentation ("It is not safe to call yaml.load with any data received from an untrusted source"; checked 2026-12-17)
