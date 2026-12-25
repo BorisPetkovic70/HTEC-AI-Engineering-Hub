@@ -19,8 +19,8 @@ in the PR.
 
 | PR | Branch | What | Status | GitHub PR |
 |---|---|---|---|---|
-| 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | in progress | |
-| 1 | `feat/manifest-model` | Manifest validation | todo | |
+| 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | merged | #4 |
+| 1 | `feat/manifest-model` | Manifest validation | in progress | |
 | 2 | `feat/registry-models` | Database tables and migrations | todo | |
 | 3 | `feat/seed-packages` | Local storage and seed command | todo | |
 | 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
@@ -148,10 +148,11 @@ The answers to the open questions are in the specs, under "Rules" and "Small dec
 
 **Read first:** ADR-0002 (field table, "Checked by").
 
-- [ ] Add `semver` to `packages/manifest`.
-- [ ] `Manifest` and `Dependency` Pydantic models that refuse unknown fields and enforce every rule in the field table.
-- [ ] `parse_manifest(text)`, using `yaml.safe_load` only. YAML that isn't a mapping gives a clear error.
-- [ ] Dependency range check: split on commas, then check each comparator.
+- [x] Add `semver` to `packages/manifest`.
+- [x] `Manifest` and `Dependency` Pydantic models that refuse unknown fields and enforce every rule in the field table.
+- [x] `parse_manifest(text)`, using a stricter `yaml.SafeLoader`: `yaml.safe_load` keeps the last of two duplicate keys,
+  and aliases let a tiny file block the server. YAML that isn't a mapping gives a clear error.
+- [x] Dependency range check: split on commas, then check each comparator.
 
 **Tests first:** each item in ADR-0002's "Checked by" list, except the archive ones, which belong to publishing. Use the
 "Invalid manifests" pattern in the `testing` skill: change one field of a valid manifest and check which field was
