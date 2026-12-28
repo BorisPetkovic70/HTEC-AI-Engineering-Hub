@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@embedded/cpp-coding-guidelines"
+version: 1.0.0
+type: skill
+description: C++ coding guidelines for embedded projects
+tags: [cpp, guidelines]
+targets: [claude, codex]
+files: [README.md, SKILL.md]

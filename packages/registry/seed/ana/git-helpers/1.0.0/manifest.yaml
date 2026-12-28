@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@ana/git-helpers"
+version: 1.0.0
+type: skill
+description: Small helpers for everyday Git work
+tags: [git]
+targets: [claude]
+files: [README.md, SKILL.md]

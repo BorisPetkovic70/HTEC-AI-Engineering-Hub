@@ -22,8 +22,8 @@ in the PR.
 | 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | merged | #4 |
 | 1 | `feat/manifest-model` | Manifest validation | merged | #5 |
 | 2 | `feat/registry-models` | Database tables and migrations | merged | #6 |
-| 3a | `feat/local-storage` | Local storage and version service | in progress | |
-| 3b | `feat/seed-packages` | Seed command and first packages | todo | |
+| 3a | `feat/local-storage` | Local storage and version service | merged | #7 |
+| 3b | `feat/seed-packages` | Seed command and first packages | in progress | |
 | 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
 | 5 | `feat/search-packages` | Search, filters, tabs | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
@@ -215,12 +215,12 @@ and different bytes are refused; the same folder always gives the same archive b
 
 **Read first:** "Seed packages" in `docs/specs/browse-packages.md`; AC9 in `docs/specs/view-package.md`.
 
-- [ ] The first three seed packages, in `packages/registry/seed/<namespace>/<name>/<version>/`. Outside `src/`, so they
+- [x] The first three seed packages, in `packages/registry/seed/<namespace>/<name>/<version>/`. Outside `src/`, so they
   aren't part of the wheel.
-- [ ] `seed.py` and `make seed`: synthetic users, groups and memberships, then the package folders.
-- [ ] A version that is already there with the same checksum is skipped. Changed content is refused with a message that
-  says how to reset.
-- [ ] README: the seed command.
+- [x] `seed.py` and `make seed`: synthetic users, groups and memberships, then the package folders.
+- [x] A version that is already there with the same content is skipped. Changed content or a missing archive is refused
+  with a message that says how to reset.
+- [x] README: the seed command.
 
 **Tests:** seeding twice adds nothing; changed content of an existing version is refused.
 

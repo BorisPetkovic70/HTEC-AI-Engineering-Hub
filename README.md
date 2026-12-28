@@ -31,15 +31,27 @@ make audit     # check dependencies for known vulnerabilities (pip-audit)
 make ci        # everything CI runs
 ```
 
-To create the local database (on port 5433):
+To create the local database (on port 5433) and fill it with example packages:
 
 ```sh
 cp .env.example .env   # once: settings for local development
 make db                # start PostgreSQL in Docker
 make migrate           # create or update the tables
+make seed              # add the example packages; safe to run again
 ```
 
-`docker compose stop` stops the database and keeps its data.
+After pulling, compare your `.env` with `.env.example`: a new setting may be missing.
+
+`docker compose stop` stops the database and keeps its data. The package archives are in `.local/storage`.
+
+A published version never changes, so `make seed` refuses an example package whose files were edited. Add a new version
+folder in `packages/registry/seed/`, or start again with an empty registry. This deletes all local registry data:
+
+```sh
+docker compose down -v
+rm -r .local/storage
+make db migrate seed
+```
 
 CI only calls `make ci`; all logic lives in the [`Makefile`](Makefile), so CI can move to another host by rewriting
 one short pipeline file.
