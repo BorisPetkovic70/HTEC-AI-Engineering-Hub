@@ -23,8 +23,9 @@ in the PR.
 | 1 | `feat/manifest-model` | Manifest validation | merged | #5 |
 | 2 | `feat/registry-models` | Database tables and migrations | merged | #6 |
 | 3a | `feat/local-storage` | Local storage and version service | merged | #7 |
-| 3b | `feat/seed-packages` | Seed command and first packages | in progress | |
-| 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
+| 3b | `feat/seed-packages` | Seed command and first packages | merged | #8 |
+| 4a | `feat/list-packages-api` | Catalogue list in the API | in progress | |
+| 4b | `feat/list-packages-portal` | Catalogue list in the portal | todo | |
 | 5 | `feat/search-packages` | Search, filters, tabs | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
@@ -32,7 +33,7 @@ in the PR.
 Status is `todo`, `in progress` or `merged`. A PR can't record its own merge, so the next PR sets it to `merged`.
 
 PRs run in this order, one at a time. PRs 1 to 3 show nothing in the browser: that is the cost of a real schema and real
-archives. PR 4 is the first demo.
+archives. PR 4a is the first demo, and PR 4b the first page.
 
 ## Scope
 
@@ -74,7 +75,8 @@ code is easier to read.
 2. Use the `testing` skill. Rules get failing tests first, then one pause while the author checks the test table, then
    the code. Routes, templates and seed content are tested afterwards, in the same PR.
 3. Try it by hand ("Try it" below), then run `make ci`.
-4. The author commits. AI assistants never run `git add`, `git commit` or `git push` here.
+4. Commit after each step, not once at the end (see "Small commits" in `CLAUDE.md`). The author commits: AI assistants
+   never run `git add`, `git commit` or `git push` here.
 5. Use the `review-pr` skill. The author chooses which findings to fix.
 6. Open the PR, wait for green CI, and merge with a merge commit.
 
@@ -94,8 +96,8 @@ Code layout in `packages/registry/src/htec_ai_registry/`:
 | `storage.py` | `Storage` interface and `LocalStorage` | PR 3a |
 | `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3a |
 | `seed.py` | The seed command | PR 3b |
-| `api/` | JSON routes under `/api/v1` | PR 4 |
-| `portal/` | Page routes, `templates/`, `static/` | PR 4 |
+| `api/` | JSON routes under `/api/v1` | PR 4a |
+| `portal/` | Page routes, `templates/`, `static/` | PR 4b |
 
 `create_app()` in `app.py` stays the only entry point and keeps `/health`. The API and the portal call the same service
 functions, for example:
@@ -228,26 +230,53 @@ and different bytes are refused; the same folder always gives the same archive b
 **Done when:** there are three packages after both runs, and the archives are on disk.
 **Commit:** `feat(registry): Add seed command and packages`
 
-### PR 4: catalogue list (`feat/list-packages`)
+### PR 4a: catalogue list in the API (`feat/list-packages-api`)
+
+PR 4 was split, because together the parts would be over 400 lines.
 
 **Read first:** `docs/specs/browse-packages.md`, ADR-0006.
 
-- [ ] `services/catalogue.py` with `list_packages`: one page of results and the total count.
-- [ ] `GET /api/v1/packages` with `page` and `per_page` (at most 100).
-- [ ] Portal home page: base layout, a card per package with a type badge, page links.
-- [ ] Bootstrap and htmx in `static/vendor/`, with their versions and licences noted. Exclude only that folder in
-  `make check-hosts`.
-- [ ] `make dev`, on port 8001.
-- [ ] Check that a built wheel contains the templates and static files.
+One commit per box:
 
-**Tests:** the order is fixed; page 2 continues where page 1 stopped; the total counts all results; a page past the end is
-empty; a package name containing HTML is shown as text; an empty catalogue shows its message.
+- [x] `docs: Split catalogue list into small commits`: this plan, and the commit rule in `CLAUDE.md`.
+- [ ] `feat(registry): Add list_packages service`: `services/catalogue.py`, one page of results and the total count.
+- [ ] `feat(registry): Connect the app to the database`: one session per request, `uvicorn`, and `make dev` on port 8001.
+  `/health` keeps working without a database.
+- [ ] `feat(registry): Add package list endpoint`: `GET /api/v1/packages` with `page` and `per_page` (at most 100), and
+  how to start the app in the README.
 
-**Try it:** `make dev`, open the home page, then add `?per_page=2&page=2`.
+**Tests first (service):** AC2 to AC6: the latest version is shown and not the pre-release; a package with only
+pre-releases is neither listed nor counted; the order is fixed; page 2 continues where page 1 stopped; the total counts all
+results; a page past the end is empty.
+**Tests after (endpoint):** AC1 with the first three seed packages; the response fields; AC7 without `type`; an empty value
+counts as not given.
+
+**Try it:** `make dev`, then `curl "http://localhost:8001/api/v1/packages?per_page=2&page=2"`.
+**Done when:** the API returns the seeded packages page by page.
+
+### PR 4b: catalogue list in the portal (`feat/list-packages-portal`)
+
+**Read first:** `docs/specs/browse-packages.md`.
+
+One commit per box:
+
+- [ ] `chore(registry): Add Bootstrap CSS`: in `static/vendor/`, with its version and licence noted. Exclude only that
+  folder in `make check-hosts`.
+- [ ] `feat(registry): Show packages on the home page`: base layout, a card per package with a type badge, and the message
+  for an empty catalogue.
+- [ ] `feat(registry): Add page links`: also a link to the first page when the page is past the end.
+- [ ] `feat(registry): Add portal error page`: invalid input gives a page with status 422 and a link to the catalogue. The
+  API keeps its JSON errors.
+- [ ] `docs: Finish the catalogue list`: check that a built wheel contains the templates and static files.
+
+**Tests:** the page and the API show the same packages; a description containing HTML is shown as text (AC8); an empty
+catalogue shows its message; the page links; AC7 in the portal, without `type`.
+
+**Try it:** `make dev`, open the home page, then add `?per_page=2&page=2`, `?page=99` and `?page=0`.
 **Done when:** the browser and the API show the same seeded packages.
-**Commit:** `feat(registry): List packages in the API and portal`
 
-**Experiment:** write this PR's code with Sonnet instead of Opus. Note the model, cost, review findings and fix rounds.
+**Experiment:** write the code of PRs 4a and 4b with Sonnet instead of Opus. Note the model, cost, review findings and fix
+rounds.
 
 ### PR 5: search, filters and tabs (`feat/search-packages`)
 
@@ -256,6 +285,7 @@ empty; a package name containing HTML is shown as text; an empty catalogue shows
 - [ ] `q`, `type` and `tag` in the service, the API and the page.
 - [ ] Tabs for All and the six types, tags as links, and a search box. Changing one filter keeps the others and goes back
   to page 1.
+- [ ] htmx in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which doesn't use it.
 - [ ] Plain links and a plain form. htmx only swaps the results and shows the loading indicator.
 - [ ] Empty state: "No packages found".
 - [ ] The other seven seed packages.
@@ -265,7 +295,7 @@ combine; a tag matches exactly (`cpp` doesn't match a tag `cpp-tools`); no match
 
 **Try it:** search `cpp`, click a tag, change tabs, then repeat with JavaScript turned off.
 **Done when:** every seeded package can be found by name and by tag.
-**Commit:** `feat(registry): Search and filter packages`
+**Commits:** list them here before starting the PR.
 
 ### PR 6: package detail and error pages (`feat/package-detail`)
 
@@ -283,7 +313,7 @@ an unknown package gives 404; an error response holds no SQL, path or stack trac
 
 **Try it:** click every catalogue card, open an unknown package, then stop the database and reload.
 **Done when:** every card opens the right detail page.
-**Commit:** `feat(registry): Show package details`
+**Commits:** list them here before starting the PR.
 
 ### PR 7: README on the detail page (`feat/render-readme`)
 
@@ -306,10 +336,12 @@ and code blocks do; a README over the limit and a missing archive both show the 
 
 **Try it:** open each seeded package, then a test package whose README tries to run a script.
 **Done when:** the final check below passes.
-**Commit:** `feat(registry): Render package READMEs safely`
+**Commits:** list them here before starting the PR.
 
 ## Known traps
 
+- **Empty values:** FastAPI answers 422 to `?page=`, but the spec says an empty value counts as not given. It needs a small
+  converter in front of the check (tried on 2026-12-28).
 - **Ports:** 5432 and 8000 are often taken by other local projects, so we use 5433 for the database and 8001 for the app.
 - **`make check-hosts` and Bootstrap:** the licence comment in Bootstrap's CSS contains a git host, so CI fails unless
   `static/vendor/` is excluded.
@@ -329,12 +361,14 @@ and code blocks do; a README over the limit and a missing archive both show the 
 ## Not checked yet
 
 - That testcontainers works in the CI runner. PR 2's CI run will show it.
-- That the build tool puts templates and static files into the wheel. Checked in PR 4.
+- That the build tool puts templates and static files into the wheel. A sample package built with `uv_build` on
+  2026-12-28 contained them. PR 4b checks the real one.
 
 ## Open questions for the mentor
 
 - Is a tab for each of the six package types fine? The original scope lists four: skills, agents, workflows, templates.
 - Is a driver under LGPL-3.0 (`psycopg`) acceptable, and is there a list of approved licences?
+- For information: htmx arrives with search (PR 5) and not with the catalogue list, because nothing uses it before that.
 - Review of the domain model. If it changes after PR 2, we add a migration; there is no real data to lose.
 
 ## Final check
