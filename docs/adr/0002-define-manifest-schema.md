@@ -97,7 +97,7 @@ files: [README.md, SKILL.md, references/memory-safety.md]
 | `tags` | no | ≤ 10; same characters as name parts; no duplicates |
 | `targets` | yes | At least one of `claude`, `codex`; no duplicates; the list grows when adapters are added |
 | `dependencies` | no | List of `{name, version}`; `name` must include a namespace; `version` is a comparator range, e.g. `>=1.0.0, <2.0.0`, where every part needs an operator (`==1.0.0`, not `1.0.0`); no package twice, and not the package itself |
-| `files` | yes | Relative paths only: no `..`, no absolute paths, no symlinks, no duplicates; `/` between folders, no `\`, no `.` or empty parts, no drive letters, no control characters; must include `README.md`; `CHANGELOG.md` optional; the uploaded archive must contain exactly these files (no more, no fewer), otherwise publishing is rejected |
+| `files` | yes | Relative paths only: no `..`, no absolute paths, no symlinks, no duplicates; `/` between folders, no `\`, no `.` or empty parts, no drive letters, no control characters; must include `README.md`; `CHANGELOG.md` optional; the uploaded archive must contain exactly these files plus `manifest.yaml`, which needn't be listed (no more, no fewer), otherwise publishing is rejected |
 
 Deliberately **not** in the manifest: repository URLs (hosts live in configuration), checksums (computed by the
 registry when a version is published), the author (recorded by the registry from the logged-in user), and install
@@ -139,7 +139,7 @@ Build metadata is forbidden because semver says it "MUST be ignored when determi
     packages and versions, and how the CLI tells users about updates and yanked versions.
 * **Checked by:**
   * Unit tests with invalid manifests: unknown field, `..` in a path, absolute path, build metadata, name without a namespace,
-    dependency without a namespace, duplicate key, YAML alias, YAML merge key, missing `README.md`, an archive with a file not listed in `files` or missing a listed one.
+    dependency without a namespace, duplicate key, YAML alias, YAML merge key, missing `README.md`, an archive with a file not listed in `files` (other than `manifest.yaml`) or missing a listed one.
   * A unit test with a YAML tag that would run Python code in an unsafe loader: it must be rejected.
   * Ruff's flake8-bandit ("S") security rules in CI, including S506 `unsafe-yaml-load`, which flags unsafe `yaml.load`
     calls[^ruff]. It doesn't check our own loader class, so the unit test above is what protects that.

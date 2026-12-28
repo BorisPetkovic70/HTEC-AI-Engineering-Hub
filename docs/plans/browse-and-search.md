@@ -21,8 +21,9 @@ in the PR.
 |---|---|---|---|---|
 | 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | merged | #4 |
 | 1 | `feat/manifest-model` | Manifest validation | merged | #5 |
-| 2 | `feat/registry-models` | Database tables and migrations | in progress | |
-| 3 | `feat/seed-packages` | Local storage and seed command | todo | |
+| 2 | `feat/registry-models` | Database tables and migrations | merged | #6 |
+| 3a | `feat/local-storage` | Local storage and version service | in progress | |
+| 3b | `feat/seed-packages` | Seed command and first packages | todo | |
 | 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
 | 5 | `feat/search-packages` | Search, filters, tabs | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
@@ -90,9 +91,9 @@ Code layout in `packages/registry/src/htec_ai_registry/`:
 |---|---|---|
 | `config.py` | Settings from the environment | PR 2 |
 | `db.py`, `models.py`, `migrations/` | Engine and sessions, tables, Alembic migrations | PR 2 |
-| `storage.py` | `Storage` interface and `LocalStorage` | PR 3 |
-| `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3 |
-| `seed.py` | The seed command | PR 3 |
+| `storage.py` | `Storage` interface and `LocalStorage` | PR 3a |
+| `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3a |
+| `seed.py` | The seed command | PR 3b |
 | `api/` | JSON routes under `/api/v1` | PR 4 |
 | `portal/` | Page routes, `templates/`, `static/` | PR 4 |
 
@@ -186,25 +187,46 @@ doesn't show its password; migrations run up and down; models and migrations mat
 **Done when:** the tables exist locally, and CI passes with a real PostgreSQL.
 **Commit:** `feat(registry): Add database models and first migration`
 
-### PR 3: local storage and seed command (`feat/seed-packages`)
+### PR 3a: local storage and version service (`feat/local-storage`)
+
+PR 3 was split, because together the parts would be far over 400 lines.
 
 **Read first:** ADR-0003 (the `Storage` interface and storage key); "Latest version", "Type is fixed" and "Dependencies
 must exist" in the domain model.
 
-- [ ] `storage.py`: the interface with `put`, `get` and `exists`, and `LocalStorage`. Needed now because the domain model
+- [x] ADR-0002 (still `proposed`): the archive always contains `manifest.yaml`, which `files` needn't list.
+- [x] `HTEC_AI_STORAGE_DIR` setting, required: a silent default could put archives in a folder that gets wiped.
+- [x] `storage.py`: the interface with `put`, `get` and `exists`, and `LocalStorage`. Needed now because the domain model
   says the README is read from the stored archive.
-- [ ] A service that validates the manifest, builds the `.tar.gz`, computes the SHA-256, stores the archive, inserts the
-  rows and updates `latest_version_id`. Publishing will add permissions, the lock and git later; don't build those now.
-- [ ] `seed.py` and `make seed`: synthetic users, groups and memberships, then the package folders.
-- [ ] The first three seed packages.
+- [x] `services/publishing.py`: `build_archive` validates a package folder and builds the `.tar.gz`; `add_version` computes
+  the SHA-256, inserts the rows, updates `latest_version_id`, stores the archive and commits, in that order. Publishing
+  will add permissions, the lock and git later; don't build those now.
 
 **Tests first:** `put` on an existing key fails and leaves the bytes unchanged; a key can't point outside the storage
 folder; 1.10.0 is newer than 1.9.0; a pre-release is never the latest; the stored checksum equals the one `hashlib` gives
-for the stored file; seeding twice adds nothing.
+for the stored file; a refused or failed version leaves no row; after a failed commit, the same bytes can be added again
+and different bytes are refused; the same folder always gives the same archive bytes.
+
+**Try it:** nothing to see yet; the tests are the check. PR 3b uses this code.
+**Done when:** a version can be added to the database and the storage folder in one call.
+**Commit:** `feat(registry): Add storage and version service`
+
+### PR 3b: seed command (`feat/seed-packages`)
+
+**Read first:** "Seed packages" in `docs/specs/browse-packages.md`; AC9 in `docs/specs/view-package.md`.
+
+- [ ] The first three seed packages, in `packages/registry/seed/<namespace>/<name>/<version>/`. Outside `src/`, so they
+  aren't part of the wheel.
+- [ ] `seed.py` and `make seed`: synthetic users, groups and memberships, then the package folders.
+- [ ] A version that is already there with the same checksum is skipped. Changed content is refused with a message that
+  says how to reset.
+- [ ] README: the seed command.
+
+**Tests:** seeding twice adds nothing; changed content of an existing version is refused.
 
 **Try it:** run `make seed` twice, then look at the rows and the storage folder.
 **Done when:** there are three packages after both runs, and the archives are on disk.
-**Commit:** `feat(registry): Add local storage and seed command`
+**Commit:** `feat(registry): Add seed command and packages`
 
 ### PR 4: catalogue list (`feat/list-packages`)
 
@@ -299,6 +321,8 @@ and code blocks do; a README over the limit and a missing archive both show the 
   hand-written migration; `test_accepts_every_manifest_type` fails until it exists.
 - **`semver` ranges:** `Version.match()` takes one comparator, so `>=1.0.0, <2.0.0` must be split first.
 - **Version order:** sort with `semver`, never as text: as text, `1.9.0` comes after `1.10.0`.
+- **Archive bytes:** gzip stores the current time, so building an archive twice gives two checksums. Set the time to 0.
+  The default compression level differs between Python versions too, so set it to 9.
 - **Search text:** `%` and `_` are wildcards in SQL `LIKE`, so escape them.
 - **Seed content:** `make check-hosts` also scans the seed packages, so they can't mention a git host.
 

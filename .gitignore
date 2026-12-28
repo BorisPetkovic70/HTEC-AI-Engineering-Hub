@@ -17,6 +17,9 @@ __pycache__/
 dist/
 build/
 
+# Package archives of the local registry
+.local/
+
 # Secrets and local config
 .env
 .env.*

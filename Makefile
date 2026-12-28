@@ -17,7 +17,7 @@ lint:
 db:
 	docker compose up -d --wait
 
-# Needs HTEC_AI_DATABASE_URL, from .env or the environment.
+# Needs the settings in .env.example, from .env or the environment.
 migrate:
 	uv run alembic -c packages/registry/alembic.ini upgrade head
 

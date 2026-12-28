@@ -25,7 +25,7 @@ Look for what they can't: missing checks, checks in the wrong place, and checks 
 - The size limit applies while reading, before the whole upload is in memory. The request's own size header can lie.
 - The manifest is validated by the shared model before any value from it is used in a path, query or command.
 - `name` and `version` in the manifest match the package and version being published.
-- The archive holds exactly the files listed in the manifest.
+- The archive holds exactly the files listed in the manifest, plus `manifest.yaml`.
 
 ## Archives
 
