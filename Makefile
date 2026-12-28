@@ -1,5 +1,5 @@
 # All build logic lives here; CI only runs `make ci` (see README).
-.PHONY: install fmt lint db migrate seed test audit check-hosts check-cli-deps ci
+.PHONY: install fmt lint db migrate seed dev test audit check-hosts check-cli-deps ci
 
 install:
 	uv sync --all-packages --locked
@@ -25,6 +25,10 @@ migrate:
 seed:
 	uv run python -m htec_ai_registry.seed packages/registry/seed
 
+# Run the app on http://localhost:8001 and restart it when the code changes. Needs `make db migrate`.
+dev:
+	uv run uvicorn --factory htec_ai_registry.app:create_app --port 8001 --reload --reload-dir packages/registry/src
+
 # Needs Docker: the tests start their own PostgreSQL.
 test:
 	uv run pytest
@@ -42,7 +46,7 @@ check-hosts:
 
 # The CLI installed on laptops must not pull in server dependencies (ADR-0004).
 check-cli-deps:
-	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|sqlalchemy|alembic|psycopg"; then \
+	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|uvicorn|sqlalchemy|alembic|psycopg"; then \
 		echo "error: the htec-ai CLI depends on server packages"; exit 1; \
 	else echo "check-cli-deps: ok"; fi
 

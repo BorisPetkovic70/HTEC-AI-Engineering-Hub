@@ -61,6 +61,7 @@ Libraries (versions and docs checked 2026-12-24):
 | Semantic versions | `semver` 3.2 (BSD-3-Clause) | `semantic-version` was rejected: no release since 2022 |
 | PostgreSQL driver | `psycopg[binary]` 3.3 (LGPL-3.0) | Has Python 3.15 wheels for Linux and Windows |
 | README to HTML | `markdown-it-py` 4.4, then `nh3` 0.3 (MIT) | The markdown-it-py docs say its default settings aren't safe for user content, so `nh3` cleans the HTML with an allowlist |
+| Web server | `uvicorn` 0.58 (BSD-3-Clause) | Runs the app; checked 2026-12-28 |
 | Settings | `pydantic-settings` 2.16 (MIT) | Reads environment variables, so hosts and URLs stay out of the code |
 | Database | SQLAlchemy 2.1, Alembic 1.20, `postgres:19.0` image | From ADR-0001 |
 | Database tests | `testcontainers` 4.16 (Apache-2.0) | From ADR-0001 |
@@ -96,6 +97,7 @@ Code layout in `packages/registry/src/htec_ai_registry/`:
 | `storage.py` | `Storage` interface and `LocalStorage` | PR 3a |
 | `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3a |
 | `seed.py` | The seed command | PR 3b |
+| `dependencies.py` | What routes ask FastAPI for, e.g. a database session | PR 4a |
 | `api/` | JSON routes under `/api/v1` | PR 4a |
 | `portal/` | Page routes, `templates/`, `static/` | PR 4b |
 
@@ -240,7 +242,7 @@ One commit per box:
 
 - [x] `docs: Split catalogue list into small commits`: this plan, and the commit rule in `CLAUDE.md`.
 - [x] `feat(registry): Add list_packages service`: `services/catalogue.py`, one page of results and the total count.
-- [ ] `feat(registry): Connect the app to the database`: one session per request, `uvicorn`, and `make dev` on port 8001.
+- [x] `feat(registry): Connect the app to the database`: one session per request, `uvicorn`, and `make dev` on port 8001.
   `/health` keeps working without a database.
 - [ ] `feat(registry): Add package list endpoint`: `GET /api/v1/packages` with `page` and `per_page` (at most 100), and
   how to start the app in the README.
