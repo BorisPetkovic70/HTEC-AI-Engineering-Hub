@@ -76,6 +76,8 @@ erDiagram
   as its name, so a handle can never equal a team or project namespace.
 * **A personal group** has `kind = personal` and exactly one member. All permission checks use one rule: is the
   logged-in user a member of the package's group?
+* **Known values only:** the database refuses a `groups.kind` or `packages.type` that isn't in the list of allowed
+  values (`CHECK` constraints). The types are those of the manifest, so a new type also needs a migration.
 * **Type is fixed:** publishing a version whose manifest `type` differs from `packages.type` is rejected.
 * **Dependencies must exist:** publishing is rejected if a dependency names a package that doesn't exist.
 * **Latest version:** the highest version by semver, excluding pre-releases (and later yanked versions), computed in

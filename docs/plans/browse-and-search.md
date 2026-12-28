@@ -20,8 +20,8 @@ in the PR.
 | PR | Branch | What | Status | GitHub PR |
 |---|---|---|---|---|
 | 0 | `docs/browse-specs` | This plan, two specs, ADR-0006 | merged | #4 |
-| 1 | `feat/manifest-model` | Manifest validation | in progress | |
-| 2 | `feat/registry-models` | Database tables and migrations | todo | |
+| 1 | `feat/manifest-model` | Manifest validation | merged | #5 |
+| 2 | `feat/registry-models` | Database tables and migrations | in progress | |
 | 3 | `feat/seed-packages` | Local storage and seed command | todo | |
 | 4 | `feat/list-packages` | Catalogue list, API and page | todo | |
 | 5 | `feat/search-packages` | Search, filters, tabs | todo | |
@@ -167,18 +167,19 @@ refused.
 **Read first:** the entity diagram and "Rules the diagram can't show" in the domain model; section 9 of the `testing`
 skill.
 
-- [ ] `compose.yaml` with `postgres:19.0`, on host port 5433.
-- [ ] `config.py`, `.env.example`, and `!.env.example` in `.gitignore`.
-- [ ] `db.py` and `models.py`: `users`, `groups`, `memberships`, `packages`, `versions`, `dependencies`. Name every
-  constraint.
-- [ ] Alembic with the first migration. Read it line by line, because autogenerate doesn't detect everything.
-- [ ] `packages/registry/tests/conftest.py`: one PostgreSQL container per test run, tables created by the migrations,
+- [x] `compose.yaml` with `postgres:19.0`, on host port 5433.
+- [x] `config.py`, `.env.example`, and `!.env.example` in `.gitignore`.
+- [x] `db.py` and `models.py`: `users`, `groups`, `memberships`, `packages`, `versions`, `dependencies`. Name every
+  constraint. `CHECK` rules limit `groups.kind` and `packages.type` to the known values.
+- [x] Alembic with the first migration. Read it line by line, because autogenerate doesn't detect everything.
+- [x] `packages/registry/tests/conftest.py`: one PostgreSQL container per test run, tables created by the migrations,
   rollback after each test.
-- [ ] Makefile: `db` and `migrate` targets; add `psycopg` and `alembic` to the `check-cli-deps` pattern.
-- [ ] README: how to start the database, and that `make test` now needs Docker.
+- [x] Makefile: `db` and `migrate` targets; add `psycopg` and `alembic` to the `check-cli-deps` pattern.
+- [x] README: how to start the database, and that `make test` now needs Docker.
 
 **Tests:** a duplicate handle, namespace, package in one group, and version of one package are each refused; the same
-package name in two groups is accepted; migrations run up and down; models and migrations match.
+package name in two groups is accepted; a dependency on a missing package, an unknown group kind and an unknown package
+type are refused; migrations run up and down; models and migrations match.
 
 **Try it:** `make db migrate`, then list the tables with `psql` inside the container.
 **Done when:** the tables exist locally, and CI passes with a real PostgreSQL.
@@ -291,7 +292,10 @@ and code blocks do; a README over the limit and a missing archive both show the 
   `static/vendor/` is excluded.
 - **`.env.example`:** `.gitignore` ignores `.env.*`, so the example file stays out of git unless it is allowed explicitly.
 - **Circular foreign key:** `packages.latest_version_id` points at `versions`, and `versions.package_id` points back. The
-  first one needs `use_alter=True` and a name, so that it is added after both tables exist.
+  first one needs `use_alter=True` and a name, so that it is added after both tables exist. Autogenerate leaves this key
+  out of the migration without an error, so it is written by hand. `alembic check` does notice it.
+- **`CHECK` rules:** autogenerate and `alembic check` don't notice when one changes. A new package type needs a
+  hand-written migration; `test_accepts_every_manifest_type` fails until it exists.
 - **`semver` ranges:** `Version.match()` takes one comparator, so `>=1.0.0, <2.0.0` must be split first.
 - **Version order:** sort with `semver`, never as text: as text, `1.9.0` comes after `1.10.0`.
 - **Search text:** `%` and `_` are wildcards in SQL `LIKE`, so escape them.

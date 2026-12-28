@@ -1,5 +1,5 @@
 # All build logic lives here; CI only runs `make ci` (see README).
-.PHONY: install fmt lint test audit check-hosts check-cli-deps ci
+.PHONY: install fmt lint db migrate test audit check-hosts check-cli-deps ci
 
 install:
 	uv sync --all-packages --locked
@@ -13,6 +13,15 @@ lint:
 	uv run ruff format --check .
 	uv run mypy
 
+# Start the local PostgreSQL and wait until it accepts connections. Stop it with `docker compose stop`.
+db:
+	docker compose up -d --wait
+
+# Needs HTEC_AI_DATABASE_URL, from .env or the environment.
+migrate:
+	uv run alembic -c packages/registry/alembic.ini upgrade head
+
+# Needs Docker: the tests start their own PostgreSQL.
 test:
 	uv run pytest
 
@@ -29,7 +38,7 @@ check-hosts:
 
 # The CLI installed on laptops must not pull in server dependencies (ADR-0004).
 check-cli-deps:
-	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|sqlalchemy"; then \
+	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|sqlalchemy|alembic|psycopg"; then \
 		echo "error: the htec-ai CLI depends on server packages"; exit 1; \
 	else echo "check-cli-deps: ok"; fi
 

@@ -12,14 +12,14 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
   Discussion notes (reasons, review points) live in `docs/notes/`; the AI mistakes log is `docs/ai-mistakes-log.md`.
   Both are **private and gitignored**: never link to them from ADRs, design docs or other pushed files.
 
-## Current status (last updated 2026-12-24; keep this section short)
+## Current status (last updated 2026-12-25; keep this section short)
 - **Done: M0 (setup & design).** The uv workspace, tooling, CI, ADRs, ERD and project skills are merged into `main`; CI
   is green, and the `protect-main` ruleset requires a PR.
 - **Now: M1 (registry read path: browse & search).** We follow
   [`docs/plans/browse-and-search.md`](docs/plans/browse-and-search.md). Read it before working on this feature: it has
   the progress table, tasks, decisions and known traps.
-- **Next task:** PR 1 (manifest validation, `feat/manifest-model`) is built: review and merge it. Then PR 2 on branch
-  `feat/registry-models`: database tables and migrations.
+- **Next task:** PR 2 (database tables and migrations, `feat/registry-models`) is built: review and merge it. Then PR 3
+  on branch `feat/seed-packages`: local storage and seed command.
 - **Mentor review** of the ADRs and ERD is pending. The mentor lets Boris merge before it, so it doesn't block M1. The
   ADRs stay `proposed` and the ERD a draft until then.
 - **ADR-0001** tech stack: `proposed`

@@ -104,6 +104,8 @@ page, CLI, archive, forced failure) or when deciding whether to replace a real p
   import each other. If a helper needs arguments, make a fixture that returns a function.
 - **Real PostgreSQL, never SQLite or a mock.** We rely on arrays, JSONB and advisory locks, and a mocked database only
   proves what the mock was told to say.
+  Use the `session` fixture in `packages/registry/tests/conftest.py`: one container per test run, tables created by the
+  migrations, everything undone after each test. For refused rows, check the constraint name, as in `test_models.py`.
 - **Local-folder `Storage`**, never a real git host (ADR-0003).
 - **Hosts:** use `registry.example`. `make check-hosts` scans test files too, so a real git host fails CI.
 - **Never touch the real home folder.** Pass `tmp_path` folders as project and home, so a test can't write to the
@@ -166,10 +168,6 @@ leaves nothing installed.
 
 Replace each item with a link to the real file once it exists.
 
-- **PostgreSQL fixture:** the first feature that needs the database adds `testcontainers` and a fixture in
-  `packages/registry/tests/conftest.py`. Start one container per test run, create the tables with the Alembic
-  migrations (so they get tested too), and roll back after each test with SQLAlchemy's
-  [external transaction recipe](https://docs.sqlalchemy.org/en/21/orm/session_transaction.html#joining-a-session-into-an-external-transaction-such-as-for-test-suites).
 - **Git `Storage`:** test it against a local bare repo in `tmp_path`, so no network or credential is needed.
 
 ## Sources
