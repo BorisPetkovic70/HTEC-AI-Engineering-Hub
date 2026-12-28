@@ -9,6 +9,7 @@ dev = [
     "pip-audit>=2.10.1",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    "testcontainers>=4.16.0",
     "types-pyyaml>=6.0.12.20261220",
 ]
 
@@ -26,7 +27,11 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["packages/*/src", "packages/*/tests"]
+# Two packages have a tests/conftest.py: name modules by their full path, so they don't clash
+explicit_package_bases = true
+mypy_path = ["packages/cli/src", "packages/manifest/src", "packages/registry/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]

@@ -19,16 +19,27 @@ A [uv workspace](docs/adr/0004-structure-repo-as-uv-workspace.md) with three pac
 
 ## Development
 
-Requirements: [uv](https://docs.astral.sh/uv/) and `make`. uv installs the pinned Python version itself.
+Requirements: [uv](https://docs.astral.sh/uv/), `make` and Docker with Compose. uv installs the pinned Python version
+itself.
 
 ```sh
 make install   # create the virtual environment with all packages and dev tools
 make fmt       # format code
 make lint      # Ruff (lint + format check) and mypy
-make test      # pytest
+make test      # pytest (needs Docker: the tests start their own PostgreSQL)
 make audit     # check dependencies for known vulnerabilities (pip-audit)
 make ci        # everything CI runs
 ```
+
+To create the local database (on port 5433):
+
+```sh
+cp .env.example .env   # once: settings for local development
+make db                # start PostgreSQL in Docker
+make migrate           # create or update the tables
+```
+
+`docker compose stop` stops the database and keeps its data.
 
 CI only calls `make ci`; all logic lives in the [`Makefile`](Makefile), so CI can move to another host by rewriting
 one short pipeline file.
