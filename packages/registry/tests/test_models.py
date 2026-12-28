@@ -4,12 +4,12 @@ from typing import get_args
 
 import psycopg
 import pytest
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from htec_ai_manifest import PackageType
-from htec_ai_registry.models import Dependency, Group, Package, User, Version
+from htec_ai_registry.models import Dependency, Group, Membership, Package, User, Version
 
 
 @pytest.fixture
@@ -77,6 +77,30 @@ def test_refuses_duplicate_namespace(session: Session, group: Group) -> None:
     assert broken_constraint(error) == "uq_groups_name"
 
 
+def test_refuses_duplicate_membership(session: Session, user: User, group: Group) -> None:
+    # A plain INSERT: with two objects, SQLAlchemy could notice the duplicate first.
+    add_member = insert(Membership).values(user_id=user.id, group_id=group.id)
+    session.execute(add_member)
+
+    with pytest.raises(IntegrityError) as error:
+        session.execute(add_member)
+
+    assert broken_constraint(error) == "pk_memberships"
+
+
+def test_accepts_user_in_two_groups(session: Session, user: User, group: Group) -> None:
+    other_group = Group(name="platform", kind="team")
+    session.add(other_group)
+    session.flush()
+
+    session.add(Membership(user_id=user.id, group_id=group.id))
+    session.add(Membership(user_id=user.id, group_id=other_group.id))
+    session.flush()
+
+    groups = session.scalars(select(Membership.group_id).where(Membership.user_id == user.id))
+    assert set(groups) == {group.id, other_group.id}
+
+
 def test_refuses_duplicate_package_in_group(session: Session, package: Package) -> None:
     session.add(Package(group_id=package.group_id, name=package.name, type="agent"))
 
@@ -123,6 +147,23 @@ def test_refuses_dependency_on_missing_package(
         session.flush()
 
     assert broken_constraint(error) == "fk_dependencies_package_id_packages"
+
+
+def test_refuses_duplicate_dependency_of_version(
+    session: Session, package: Package, user: User
+) -> None:
+    needed = Package(group_id=package.group_id, name="cpp-coding-guidelines", type="skill")
+    version = new_version(package, user, "1.0.0")
+    session.add_all([needed, version])
+    session.flush()
+    session.add(Dependency(version_id=version.id, package_id=needed.id, range=">=1.0.0"))
+    session.flush()
+    session.add(Dependency(version_id=version.id, package_id=needed.id, range="<2.0.0"))
+
+    with pytest.raises(IntegrityError) as error:
+        session.flush()
+
+    assert broken_constraint(error) == "uq_dependencies_version_id_package_id"
 
 
 def test_refuses_unknown_group_kind(session: Session) -> None:

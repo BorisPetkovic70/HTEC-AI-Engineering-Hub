@@ -16,7 +16,8 @@ def empty_database_url(engine: Engine, database_url: str) -> Iterator[str]:
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
         connection.execute(text("CREATE DATABASE migration_test"))
         yield make_url(database_url).set(database="migration_test").render_as_string(False)
-        connection.execute(text("DROP DATABASE migration_test"))
+        # FORCE: a test that failed halfway may have left a connection open.
+        connection.execute(text("DROP DATABASE migration_test WITH (FORCE)"))
 
 
 def test_migrations_run_up_and_down(
@@ -41,5 +42,5 @@ def test_migrations_run_up_and_down(
 def test_migrations_match_models(
     engine: Engine, database_url: str, alembic_config: Callable[[str], Config]
 ) -> None:
-    # Raises if there is a difference. It can't see CHECK rules, so test_models.py tests those.
+    # Raises if there is a difference. It can't see primary keys or CHECK rules: see test_models.
     command.check(alembic_config(database_url))

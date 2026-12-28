@@ -179,7 +179,8 @@ skill.
 
 **Tests:** a duplicate handle, namespace, package in one group, and version of one package are each refused; the same
 package name in two groups is accepted; a dependency on a missing package, an unknown group kind and an unknown package
-type are refused; migrations run up and down; models and migrations match.
+type are refused; a duplicate membership and a duplicate dependency of one version are refused; an invalid database URL
+doesn't show its password; migrations run up and down; models and migrations match.
 
 **Try it:** `make db migrate`, then list the tables with `psql` inside the container.
 **Done when:** the tables exist locally, and CI passes with a real PostgreSQL.
@@ -294,7 +295,7 @@ and code blocks do; a README over the limit and a missing archive both show the 
 - **Circular foreign key:** `packages.latest_version_id` points at `versions`, and `versions.package_id` points back. The
   first one needs `use_alter=True` and a name, so that it is added after both tables exist. Autogenerate leaves this key
   out of the migration without an error, so it is written by hand. `alembic check` does notice it.
-- **`CHECK` rules:** autogenerate and `alembic check` don't notice when one changes. A new package type needs a
+- **`CHECK` rules and primary keys:** autogenerate and `alembic check` don't notice when one changes. A new package type needs a
   hand-written migration; `test_accepts_every_manifest_type` fails until it exists.
 - **`semver` ranges:** `Version.match()` takes one comparator, so `>=1.0.0, <2.0.0` must be split first.
 - **Version order:** sort with `semver`, never as text: as text, `1.9.0` comes after `1.10.0`.

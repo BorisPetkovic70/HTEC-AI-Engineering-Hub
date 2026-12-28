@@ -96,6 +96,8 @@ class Dependency(Base):
     """A package that a version needs."""
 
     __tablename__ = "dependencies"
+    # version_id comes first, so its index also finds all dependencies of a version.
+    __table_args__ = (UniqueConstraint("version_id", "package_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     version_id: Mapped[int] = mapped_column(ForeignKey("versions.id"))

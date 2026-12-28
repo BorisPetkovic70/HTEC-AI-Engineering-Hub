@@ -123,6 +123,9 @@ def upgrade() -> None:
             ["version_id"], ["versions.id"], name=op.f("fk_dependencies_version_id_versions")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_dependencies")),
+        sa.UniqueConstraint(
+            "version_id", "package_id", name=op.f("uq_dependencies_version_id_package_id")
+        ),
     )
     # Written by hand: autogenerate leaves this key out. packages and versions point at each other,
     # so it can only be added after both tables exist.

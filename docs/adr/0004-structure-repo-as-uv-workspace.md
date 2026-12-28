@@ -68,7 +68,7 @@ Details decided with it:
   * Before relying on it: test that `uv tool install` reads the index from the user's uv configuration.
 * **Checked by:**
   * `make check-cli-deps` (run in CI) fails if the CLI's locked dependency tree (`uv tree --package htec-ai`)
-    contains the registry or a server package (FastAPI, Starlette, SQLAlchemy).
+    contains the registry or a server package (FastAPI, Starlette, SQLAlchemy, Alembic, psycopg).
   * `make check-hosts` (run in CI) fails if a git host or package index host appears in package code.
 
 [^uv-ws]: https://docs.astral.sh/uv/concepts/projects/workspaces/ ("the workspace shares a single lockfile"; checked 2026-12-22, uv 0.14)
