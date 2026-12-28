@@ -239,7 +239,7 @@ PR 4 was split, because together the parts would be over 400 lines.
 One commit per box:
 
 - [x] `docs: Split catalogue list into small commits`: this plan, and the commit rule in `CLAUDE.md`.
-- [ ] `feat(registry): Add list_packages service`: `services/catalogue.py`, one page of results and the total count.
+- [x] `feat(registry): Add list_packages service`: `services/catalogue.py`, one page of results and the total count.
 - [ ] `feat(registry): Connect the app to the database`: one session per request, `uvicorn`, and `make dev` on port 8001.
   `/health` keeps working without a database.
 - [ ] `feat(registry): Add package list endpoint`: `GET /api/v1/packages` with `page` and `per_page` (at most 100), and
@@ -274,9 +274,6 @@ catalogue shows its message; the page links; AC7 in the portal, without `type`.
 
 **Try it:** `make dev`, open the home page, then add `?per_page=2&page=2`, `?page=99` and `?page=0`.
 **Done when:** the browser and the API show the same seeded packages.
-
-**Experiment:** write the code of PRs 4a and 4b with Sonnet instead of Opus. Note the model, cost, review findings and fix
-rounds.
 
 ### PR 5: search, filters and tabs (`feat/search-packages`)
 
