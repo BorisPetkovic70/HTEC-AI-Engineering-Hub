@@ -322,6 +322,7 @@ and code blocks do; a README over the limit and a missing archive both show the 
 - **`semver` ranges:** `Version.match()` takes one comparator, so `>=1.0.0, <2.0.0` must be split first.
 - **Version order:** sort with `semver`, never as text: as text, `1.9.0` comes after `1.10.0`.
 - **Archive bytes:** gzip stores the current time, so building an archive twice gives two checksums. Set the time to 0.
+  The default compression level differs between Python versions too, so set it to 9.
 - **Search text:** `%` and `_` are wildcards in SQL `LIKE`, so escape them.
 - **Seed content:** `make check-hosts` also scans the seed packages, so they can't mention a git host.
 

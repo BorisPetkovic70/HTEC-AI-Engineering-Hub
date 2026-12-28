@@ -31,12 +31,17 @@ def latest_version(versions: Iterable[str]) -> str | None:
 
 
 def build_archive(folder: Path) -> tuple[Manifest, bytes]:
-    """Validate a package folder and pack it as `.tar.gz`. The same files give the same bytes.
+    """Validate a package folder and pack it as `.tar.gz`.
 
+    The same files give the same bytes, unless the compression library (zlib) changes.
     Raises `PublishError` if the folder doesn't hold exactly the files in its manifest, and the
     errors of `parse_manifest` if the manifest is invalid.
     """
-    manifest = parse_manifest((folder / MANIFEST_FILE).read_text(encoding="utf-8"))
+    try:
+        text = (folder / MANIFEST_FILE).read_text(encoding="utf-8")
+    except (FileNotFoundError, UnicodeDecodeError) as error:
+        raise PublishError(f"{MANIFEST_FILE} is missing or isn't UTF-8 text") from error
+    manifest = parse_manifest(text)
     expected = {MANIFEST_FILE, *manifest.files}
     found = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
     if missing := expected - found:
@@ -46,9 +51,12 @@ def build_archive(folder: Path) -> tuple[Manifest, bytes]:
 
     buffer = io.BytesIO()
     # gzip stores the current time by default, which would change the checksum on every build.
-    # TarInfo's own defaults leave out the time and owner of each file.
+    # Its default compression level also differs between Python versions.
+    # TarInfo's own defaults leave out the time, owner and permissions of each file.
     with (
-        gzip.GzipFile(filename="", fileobj=buffer, mode="wb", mtime=0) as compressed,
+        gzip.GzipFile(
+            filename="", fileobj=buffer, mode="wb", compresslevel=9, mtime=0
+        ) as compressed,
         tarfile.open(fileobj=compressed, mode="w") as tar,
     ):
         for name in sorted(expected):

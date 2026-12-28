@@ -83,6 +83,27 @@ def test_same_files_give_same_archive(folder: Path, monkeypatch: pytest.MonkeyPa
     assert first == second
 
 
+def test_archive_uses_fixed_compression_level(folder: Path) -> None:
+    # Python's default level differs between versions, which would change the checksum.
+    _, archive = build_archive(folder)
+
+    assert archive[8] == 2  # in the gzip header, 2 means level 9
+
+
+def test_archive_refuses_missing_manifest(folder: Path) -> None:
+    (folder / "manifest.yaml").unlink()
+
+    with pytest.raises(PublishError, match=r"manifest\.yaml"):
+        build_archive(folder)
+
+
+def test_archive_refuses_manifest_that_is_not_utf8(folder: Path) -> None:
+    (folder / "manifest.yaml").write_bytes(b"\xff\xfe")
+
+    with pytest.raises(PublishError, match=r"manifest\.yaml"):
+        build_archive(folder)
+
+
 def test_archive_refuses_missing_file(folder: Path) -> None:
     (folder / "references" / "memory.md").unlink()
 
@@ -215,13 +236,14 @@ def test_refuses_changed_type(session: Session, add: Callable[..., Version], roo
 def test_refuses_existing_version(
     session: Session, add: Callable[..., Version], root: Path
 ) -> None:
-    add(archive=b"old")
+    add(archive=b"archive")
 
-    with pytest.raises(PublishError, match=r"1\.0\.0"):
-        add(archive=b"new")
+    # The same bytes: storage would accept them, so only the check for an existing row can refuse.
+    with pytest.raises(PublishError, match="already exists"):
+        add(archive=b"archive")
 
     assert count(session, Version) == 1
-    assert (root / KEY).read_bytes() == b"old"
+    assert (root / KEY).read_bytes() == b"archive"
 
 
 class FailingStorage(LocalStorage):

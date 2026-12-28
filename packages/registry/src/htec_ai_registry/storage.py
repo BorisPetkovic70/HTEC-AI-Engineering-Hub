@@ -18,7 +18,10 @@ class Storage(Protocol):
     """What every storage can do. A key looks like `embedded/cpp-code-review/1.0.0.tar.gz`."""
 
     def put(self, key: str, data: bytes) -> None:
-        """Store a new archive. Raises `KeyExistsError` if the key is taken."""
+        """Store a new archive.
+
+        Raises `KeyExistsError` if the key is taken, and `StorageError` if writing fails.
+        """
 
     def get(self, key: str) -> bytes:
         """Read an archive. Raises `StorageError` if there is none."""
@@ -35,16 +38,19 @@ class LocalStorage:
 
     def put(self, key: str, data: bytes) -> None:
         path = self._path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        # Write to a temporary file first, so a crash never leaves half an archive under the key.
-        with tempfile.NamedTemporaryFile(dir=path.parent) as file:
-            file.write(data)
-            file.flush()
-            try:
-                # Unlike a rename, a link fails if the name is taken, even at the same moment.
-                os.link(file.name, path)
-            except FileExistsError as error:
-                raise KeyExistsError(f"{key} already exists") from error
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # Write to a temporary file first, so a crash never leaves half an archive.
+            with tempfile.NamedTemporaryFile(dir=path.parent) as file:
+                file.write(data)
+                file.flush()
+                try:
+                    # Unlike a rename, a link fails if the name is taken, even at the same moment.
+                    os.link(file.name, path)
+                except FileExistsError as error:
+                    raise KeyExistsError(f"{key} already exists") from error
+        except OSError as error:
+            raise StorageError(f"{key} can't be stored") from error
 
     def get(self, key: str) -> bytes:
         try:

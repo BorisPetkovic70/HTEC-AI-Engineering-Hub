@@ -41,6 +41,15 @@ def test_put_never_overwrites(storage: LocalStorage, root: Path) -> None:
     assert [path for path in root.rglob("*") if path.is_file()] == [root / KEY]
 
 
+def test_put_reports_failed_write(storage: LocalStorage, tmp_path: Path) -> None:
+    too_long = "a" * 300  # file systems allow about 255 characters
+
+    with pytest.raises(StorageError) as error:
+        storage.put(too_long, b"archive")
+
+    assert str(tmp_path) not in str(error.value)
+
+
 def test_get_refuses_missing_key(storage: LocalStorage) -> None:
     with pytest.raises(StorageError):
         storage.get(KEY)
