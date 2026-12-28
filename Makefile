@@ -1,5 +1,5 @@
 # All build logic lives here; CI only runs `make ci` (see README).
-.PHONY: install fmt lint db migrate test audit check-hosts check-cli-deps ci
+.PHONY: install fmt lint db migrate seed test audit check-hosts check-cli-deps ci
 
 install:
 	uv sync --all-packages --locked
@@ -20,6 +20,10 @@ db:
 # Needs the settings in .env.example, from .env or the environment.
 migrate:
 	uv run alembic -c packages/registry/alembic.ini upgrade head
+
+# Add the synthetic packages to the local registry. Safe to run again.
+seed:
+	uv run python -m htec_ai_registry.seed packages/registry/seed
 
 # Needs Docker: the tests start their own PostgreSQL.
 test:

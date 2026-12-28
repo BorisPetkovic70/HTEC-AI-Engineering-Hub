@@ -1,0 +1,11 @@
+schema_version: 1
+name: "@embedded/cpp-code-review"
+version: 2.0.0-beta.1
+type: skill
+description: C++ code review workflow with severity levels
+tags: [cpp, code-review]
+targets: [claude, codex]
+dependencies:
+  - name: "@embedded/cpp-coding-guidelines"
+    version: ">=1.0.0, <2.0.0"
+files: [README.md, SKILL.md]
