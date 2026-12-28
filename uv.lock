@@ -327,6 +327,7 @@ dependencies = [
     { name = "htec-ai-manifest" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "semver" },
     { name = "sqlalchemy" },
 ]
 
@@ -337,6 +338,7 @@ requires-dist = [
     { name = "htec-ai-manifest", editable = "packages/manifest" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
+    { name = "semver", specifier = ">=3.2.2" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 

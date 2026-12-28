@@ -1,5 +1,7 @@
 """Settings, read from environment variables or a local `.env` file."""
 
+from pathlib import Path
+
 from pydantic import PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,3 +18,5 @@ class Settings(BaseSettings):
     )
 
     database_url: PostgresDsn
+    # Folder for package archives. No default, so they never land in a folder that gets wiped.
+    storage_dir: Path
