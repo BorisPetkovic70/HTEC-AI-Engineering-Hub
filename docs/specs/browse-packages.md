@@ -20,7 +20,7 @@ The portal's home page `/` and `GET /api/v1/packages` accept the same inputs. An
 |---|---|---|
 | `q` | no | Search text, at most 100 characters, without null characters |
 | `type` | no | One of the six package types in ADR-0002 |
-| `tag` | no | One tag |
+| `tag` | no | One tag, without null characters |
 | `page` | no, default 1 | Whole number from 1 to 10,000 |
 | `per_page` | no, default 20 | Whole number from 1 to 100 |
 
@@ -36,7 +36,8 @@ The portal's home page `/` and `GET /api/v1/packages` accept the same inputs. An
 * R6: The order is fixed: by name, then by namespace. The total counts every match, not only the current page.
 * R7: The API and the portal give the same packages for the same inputs.
 * R8: Package content and search text are untrusted, and are always shown as plain text.
-* R9: The portal works without JavaScript. With it, only the results are replaced while the visitor filters.
+* R9: The portal works without JavaScript. With it, filtering replaces the search box, tabs and
+  results together, without reloading the whole page.
 
 ## Error cases
 
@@ -73,7 +74,8 @@ They use the seed packages listed at the end.
 * AC13: `?type=skill&tag=git` lists the two `git-helpers` packages and not `@platform/release-checklist`, which has the tag
   but is a workflow.
 * AC14: `?tag=code` finds nothing, although the tag `code-review` exists.
-* AC15: Search text of 101 characters, or with a null character, gives 422 in the API and the error page in the portal.
+* AC15: Search text of 101 characters, or a null character in the search text or the tag, gives 422 in the API and the
+  error page in the portal.
 * AC16: Searching `zzz` shows "No packages found".
 
 **Portal**
