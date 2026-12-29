@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
 from htec_ai_registry.db import make_engine
 
@@ -22,6 +23,7 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
 def create_app() -> FastAPI:
     """Build the registry application."""
     app = FastAPI(title="HTEC AI Engineering Hub registry", lifespan=_lifespan)
+    app.include_router(packages.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

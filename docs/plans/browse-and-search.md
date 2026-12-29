@@ -97,7 +97,7 @@ Code layout in `packages/registry/src/htec_ai_registry/`:
 | `storage.py` | `Storage` interface and `LocalStorage` | PR 3a |
 | `services/` | Business logic as plain functions; no HTTP and no HTML | PR 3a |
 | `seed.py` | The seed command | PR 3b |
-| `dependencies.py` | What routes ask FastAPI for, e.g. a database session | PR 4a |
+| `dependencies.py` | What routes ask FastAPI for, e.g. a database session or a checked page number | PR 4a |
 | `api/` | JSON routes under `/api/v1` | PR 4a |
 | `portal/` | Page routes, `templates/`, `static/` | PR 4b |
 
@@ -244,7 +244,7 @@ One commit per box:
 - [x] `feat(registry): Add list_packages service`: `services/catalogue.py`, one page of results and the total count.
 - [x] `feat(registry): Connect the app to the database`: one session per request, `uvicorn`, and `make dev` on port 8001.
   `/health` keeps working without a database.
-- [ ] `feat(registry): Add package list endpoint`: `GET /api/v1/packages` with `page` and `per_page` (at most 100), and
+- [x] `feat(registry): Add package list endpoint`: `GET /api/v1/packages` with `page` and `per_page` (at most 100), and
   how to start the app in the README.
 
 **Tests first (service):** AC2 to AC6: the latest version is shown and not the pre-release; a package with only
@@ -339,8 +339,8 @@ and code blocks do; a README over the limit and a missing archive both show the 
 
 ## Known traps
 
-- **Empty values:** FastAPI answers 422 to `?page=`, but the spec says an empty value counts as not given. It needs a small
-  converter in front of the check (tried on 2026-12-28).
+- **Empty values:** FastAPI answers 422 to `?page=`, but the spec says an empty value counts as not given. `PageParam` and
+  `PerPageParam` in `dependencies.py` handle it; new inputs need the same.
 - **Ports:** 5432 and 8000 are often taken by other local projects, so we use 5433 for the database and 8001 for the app.
 - **`make check-hosts` and Bootstrap:** the licence comment in Bootstrap's CSS contains a git host, so CI fails unless
   `static/vendor/` is excluded.
