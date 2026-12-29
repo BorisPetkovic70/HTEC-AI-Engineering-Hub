@@ -48,7 +48,7 @@ check-hosts:
 
 # The CLI installed on laptops must not pull in server dependencies (ADR-0004).
 check-cli-deps:
-	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|uvicorn|sqlalchemy|alembic|psycopg"; then \
+	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|uvicorn|jinja2|sqlalchemy|alembic|psycopg"; then \
 		echo "error: the htec-ai CLI depends on server packages"; exit 1; \
 	else echo "check-cli-deps: ok"; fi
 

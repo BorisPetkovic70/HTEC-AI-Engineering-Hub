@@ -264,7 +264,7 @@ One commit per box:
 
 - [x] `chore(registry): Add Bootstrap CSS`: in `static/vendor/`, with its version and licence noted. Exclude only that
   folder in `make check-hosts`.
-- [ ] `feat(registry): Show packages on the home page`: base layout, a card per package with a type badge, and the message
+- [x] `feat(registry): Show packages on the home page`: base layout, a card per package with a type badge, and the message
   for an empty catalogue.
 - [ ] `feat(registry): Add page links`: also a link to the first page when the page is past the end.
 - [ ] `feat(registry): Add portal error page`: invalid input gives a page with status 422 and a link to the catalogue. The
