@@ -21,6 +21,7 @@ AddPackage = Callable[..., None]
         ("@web/pr", ["@web/pr-description"]),  # namespace and name together
         ("everyday", ["@ana/git-helpers"]),  # only in the description
         ("learning", ["@ana/explain-code"]),  # only in a tag
+        ("asks", ["@ana/explain-code"]),  # "Asks" in the description
         ("cpp review", ["@embedded/cpp-code-review"]),
         ("review cpp", ["@embedded/cpp-code-review"]),
         ("severity", []),  # only in the description of the beta
@@ -49,6 +50,13 @@ def test_search_treats_wildcards_as_plain_text(
     result = list_packages(session, q=q)
 
     assert [item.name for item in result.items] == ["@ana/exact"]
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_search_with_only_spaces_lists_every_package(session: Session) -> None:
+    result = list_packages(session, q="  ")
+
+    assert result.total == 10
 
 
 @pytest.mark.usefixtures("seed_packages")
