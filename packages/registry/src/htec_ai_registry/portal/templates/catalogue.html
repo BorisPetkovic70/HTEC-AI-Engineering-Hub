@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Packages{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Packages</h1>
+{% if result.items %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+  {% for package in result.items %}
+  <div class="col">
+    <article class="card h-100">
+      <div class="card-body">
+        <h2 class="h6 card-title text-break">{{ package.name }}</h2>
+        <p class="mb-2">
+          <span class="badge text-bg-primary">{{ package.type }}</span>
+          <span class="text-body-secondary small">{{ package.latest_version }}</span>
+        </p>
+        <p class="card-text text-break">{{ package.description }}</p>
+        {% for tag in package.tags %}
+        <span class="badge text-bg-light border">{{ tag }}</span>
+        {% endfor %}
+      </div>
+      <div class="card-footer small text-body-secondary">For {{ package.targets | join(", ") }}</div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% if last_page > 1 %}
+<nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="Pages">
+  {% if page > 1 %}
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page - 1) }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page }} of {{ last_page }}</span>
+  {% if page < last_page %}
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page + 1) }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p>No packages found</p>
+{% if result.total %}
+<p><a href="{{ link_to(1) }}">Go to the first page</a></p>
+{% endif %}
+{% endif %}
+{% endblock %}

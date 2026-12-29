@@ -1,49 +1,13 @@
 """Rules of the catalogue list (docs/specs/browse-packages.md)."""
 
 from collections.abc import Callable
-from pathlib import Path
 
 import pytest
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from htec_ai_manifest import Manifest
-from htec_ai_registry.models import Group, User
 from htec_ai_registry.services.catalogue import PackageSummary, list_packages
-from htec_ai_registry.services.publishing import add_version
-from htec_ai_registry.storage import LocalStorage
 
 AddPackage = Callable[..., None]
-
-
-@pytest.fixture
-def add_package(session: Session, tmp_path: Path) -> AddPackage:
-    """Add a version through the real service, which also sets the latest version."""
-    storage = LocalStorage(tmp_path / "storage")
-    author = User(handle="ana", display_name="Ana", email="ana@example.com")
-    session.add(author)
-    session.flush()
-
-    def add(name: str, version: str = "1.0.0", **fields: object) -> None:
-        namespace = name.removeprefix("@").split("/")[0]
-        if session.scalar(select(Group).where(Group.name == namespace)) is None:
-            session.add(Group(name=namespace, kind="team"))
-            session.flush()
-        manifest = Manifest.model_validate(
-            {
-                "schema_version": 1,
-                "name": name,
-                "version": version,
-                "type": "skill",
-                "description": "Synthetic package",
-                "targets": ["claude"],
-                "files": ["README.md"],
-            }
-            | fields
-        )
-        add_version(session, storage, manifest=manifest, archive=b"archive", author=author)
-
-    return add
 
 
 def test_shows_content_of_latest_version(session: Session, add_package: AddPackage) -> None:

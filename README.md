@@ -46,7 +46,8 @@ To start the app on port 8001, with the database running:
 make dev
 ```
 
-It keeps running until you press Ctrl+C. Try the API in a second terminal:
+Then open `http://localhost:8001` to see the packages. The app keeps running until you press Ctrl+C. Try the API in a
+second terminal:
 
 ```sh
 curl "http://localhost:8001/api/v1/packages?per_page=2&page=2"

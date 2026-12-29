@@ -1,28 +1,11 @@
 """The package list in the API (docs/specs/browse-packages.md)."""
 
-from collections.abc import Iterator
-from pathlib import Path
-
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from htec_ai_registry.app import create_app
-from htec_ai_registry.dependencies import get_session
-from htec_ai_registry.seed import seed
-from htec_ai_registry.storage import LocalStorage
-
-SEED_FOLDER = Path(__file__).parents[1] / "seed"
 URL = "/api/v1/packages"
 
-
-@pytest.fixture
-def client(session: Session, tmp_path: Path) -> Iterator[TestClient]:
-    """The app with the seed packages, using the test's own session."""
-    seed(session, LocalStorage(tmp_path), SEED_FOLDER)
-    app = create_app()
-    app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
+pytestmark = pytest.mark.usefixtures("seed_packages")
 
 
 def test_lists_seed_packages_without_login(client: TestClient) -> None:

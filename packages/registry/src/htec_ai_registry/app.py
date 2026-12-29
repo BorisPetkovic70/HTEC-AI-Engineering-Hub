@@ -3,11 +3,15 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
 
 from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
 from htec_ai_registry.db import make_engine
+from htec_ai_registry.portal import pages
 
 
 @asynccontextmanager
@@ -24,6 +28,15 @@ def create_app() -> FastAPI:
     """Build the registry application."""
     app = FastAPI(title="HTEC AI Engineering Hub registry", lifespan=_lifespan)
     app.include_router(packages.router)
+    app.include_router(pages.router)
+    app.mount("/static", StaticFiles(directory=pages.STATIC_FOLDER))
+
+    @app.exception_handler(RequestValidationError)
+    async def refuse_input(request: Request, error: RequestValidationError) -> Response:
+        """Answer invalid input with JSON in the API, and with a page in the portal."""
+        if request.url.path.startswith("/api/"):
+            return await request_validation_exception_handler(request, error)
+        return pages.show_invalid_input(request, error)
 
     @app.get("/health")
     def health() -> dict[str, str]:

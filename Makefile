@@ -38,15 +38,17 @@ audit:
 	uv run pip-audit --skip-editable
 
 # Hosts and URLs belong in configuration, never in code (ADR-0003, ADR-0004).
-# Docs are excluded: their footnotes link to official documentation.
+# Docs are excluded: their footnotes link to official documentation. So is the folder with files
+# copied from other projects: their licence comments contain hosts.
+VENDOR = packages/registry/src/htec_ai_registry/portal/static/vendor/
 check-hosts:
-	@if grep -rn -E "github\.com|bitbucket\.org|pypi\.org" packages/; then \
+	@if grep -rn -E "github\.com|bitbucket\.org|pypi\.org" packages/ | grep -v "^$(VENDOR)"; then \
 		echo "error: hard-coded host found in packages/ (move it to configuration)"; exit 1; \
 	else echo "check-hosts: ok"; fi
 
 # The CLI installed on laptops must not pull in server dependencies (ADR-0004).
 check-cli-deps:
-	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|uvicorn|sqlalchemy|alembic|psycopg"; then \
+	@if uv tree --package htec-ai --frozen --no-dev | grep -i -E "htec-ai-registry|fastapi|starlette|uvicorn|jinja2|sqlalchemy|alembic|psycopg"; then \
 		echo "error: the htec-ai CLI depends on server packages"; exit 1; \
 	else echo "check-cli-deps: ok"; fi
 
