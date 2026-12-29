@@ -290,7 +290,7 @@ One commit per box:
 
 - [x] `docs: Split search into three PRs`: this plan, and two changes in the spec: a null character in `tag` gives 422,
   and what is replaced without a reload.
-- [ ] `feat(registry): Add the other seed packages`: seven packages, and the teams `platform` and `web`. Update the tests
+- [x] `feat(registry): Add the other seed packages`: seven packages, and the teams `platform` and `web`. Update the tests
   that expect three packages.
 
 **Tests:** AC1 with all ten packages; AC5.

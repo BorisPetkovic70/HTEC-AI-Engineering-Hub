@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@web/accessibility-checker"
+version: 1.1.0
+type: agent
+description: Finds accessibility problems in web pages
+tags: [accessibility, frontend]
+targets: [claude, codex]
+files: [README.md, AGENT.md]

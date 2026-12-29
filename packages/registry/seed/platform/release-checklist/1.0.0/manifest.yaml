@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@platform/release-checklist"
+version: 1.0.0
+type: workflow
+description: Steps to follow before and after a release
+tags: [release, git]
+targets: [claude]
+files: [README.md, WORKFLOW.md]

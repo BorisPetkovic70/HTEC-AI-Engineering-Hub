@@ -14,11 +14,18 @@ def test_lists_seed_packages_without_login(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert [item["name"] for item in body["items"]] == [
+        "@web/accessibility-checker",
         "@embedded/cpp-code-review",
         "@embedded/cpp-coding-guidelines",
+        "@ana/explain-code",
         "@ana/git-helpers",
+        "@marko/git-helpers",
+        "@platform/postgres-tools",
+        "@web/pr-description",
+        "@platform/release-checklist",
+        "@platform/security-reviewer",
     ]
-    assert (body["total"], body["page"], body["per_page"]) == (3, 1, 20)
+    assert (body["total"], body["page"], body["per_page"]) == (10, 1, 20)
 
 
 def test_response_has_the_fields_that_clis_read(client: TestClient) -> None:
@@ -28,15 +35,15 @@ def test_response_has_the_fields_that_clis_read(client: TestClient) -> None:
     assert body == {
         "items": [
             {
-                "name": "@embedded/cpp-code-review",
-                "type": "skill",
-                "description": "C++ code review workflow",
-                "tags": ["cpp", "code-review"],
+                "name": "@web/accessibility-checker",
+                "type": "agent",
+                "description": "Finds accessibility problems in web pages",
+                "tags": ["accessibility", "frontend"],
                 "targets": ["claude", "codex"],
-                "latest_version": "1.10.0",
+                "latest_version": "1.1.0",
             }
         ],
-        "total": 3,
+        "total": 10,
         "page": 1,
         "per_page": 1,
     }
@@ -45,8 +52,11 @@ def test_response_has_the_fields_that_clis_read(client: TestClient) -> None:
 def test_returns_the_requested_page(client: TestClient) -> None:
     body = client.get(URL, params={"page": 2, "per_page": 2}).json()
 
-    assert [item["name"] for item in body["items"]] == ["@ana/git-helpers"]
-    assert (body["total"], body["page"], body["per_page"]) == (3, 2, 2)
+    assert [item["name"] for item in body["items"]] == [
+        "@embedded/cpp-coding-guidelines",
+        "@ana/explain-code",
+    ]
+    assert (body["total"], body["page"], body["per_page"]) == (10, 2, 2)
 
 
 @pytest.mark.parametrize(

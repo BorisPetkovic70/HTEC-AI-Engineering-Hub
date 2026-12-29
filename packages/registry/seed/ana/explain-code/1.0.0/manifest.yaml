@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@ana/explain-code"
+version: 1.0.0
+type: prompt
+description: Asks for a step by step explanation of unfamiliar code
+tags: [learning]
+targets: [claude, codex]
+files: [README.md, PROMPT.md]
