@@ -1,3 +1,8 @@
+---
+name: accessibility-checker
+description: Finds accessibility problems in web pages. Use when a page or template changes.
+---
+
 # Accessibility checker
 
 Check the page or template you are given.
