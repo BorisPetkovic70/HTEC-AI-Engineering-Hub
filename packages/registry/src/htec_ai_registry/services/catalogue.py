@@ -7,6 +7,10 @@ from sqlalchemy.orm import Session
 
 from htec_ai_registry.models import Group, Package, Version
 
+# Used when a visitor or CLI doesn't choose. The API and the portal must use the same values.
+FIRST_PAGE = 1
+DEFAULT_PER_PAGE = 20
+
 
 @dataclass(frozen=True)
 class PackageSummary:
@@ -28,7 +32,9 @@ class PackagePage:
     total: int
 
 
-def list_packages(session: Session, *, page: int = 1, per_page: int = 20) -> PackagePage:
+def list_packages(
+    session: Session, *, page: int = FIRST_PAGE, per_page: int = DEFAULT_PER_PAGE
+) -> PackagePage:
     """Return one page of the packages that have a latest version."""
     # Joining on the latest version leaves out packages that have none.
     matches = (

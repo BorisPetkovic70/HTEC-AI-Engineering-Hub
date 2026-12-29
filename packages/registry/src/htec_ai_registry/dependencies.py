@@ -7,6 +7,8 @@ from fastapi import Depends, Query, Request
 from pydantic import BeforeValidator
 from sqlalchemy.orm import Session
 
+from htec_ai_registry.services.catalogue import DEFAULT_PER_PAGE, FIRST_PAGE
+
 
 def get_session(request: Request) -> Iterator[Session]:
     """Open a database session for one request, and close it afterwards."""
@@ -23,5 +25,5 @@ def _empty_means(default: int) -> Callable[[object], object]:
 
 
 # The highest page prevents a database error from absurdly large numbers.
-PageParam = Annotated[int, BeforeValidator(_empty_means(1)), Query(ge=1, le=10_000)]
-PerPageParam = Annotated[int, BeforeValidator(_empty_means(20)), Query(ge=1, le=100)]
+PageParam = Annotated[int, BeforeValidator(_empty_means(FIRST_PAGE)), Query(ge=1, le=10_000)]
+PerPageParam = Annotated[int, BeforeValidator(_empty_means(DEFAULT_PER_PAGE)), Query(ge=1, le=100)]

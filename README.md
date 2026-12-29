@@ -44,10 +44,15 @@ To start the app on port 8001, with the database running:
 
 ```sh
 make dev
+```
+
+It keeps running until you press Ctrl+C. Try the API in a second terminal:
+
+```sh
 curl "http://localhost:8001/api/v1/packages?per_page=2&page=2"
 ```
 
-It restarts when the code changes. The API documentation is at `http://localhost:8001/docs`.
+The app restarts when the code changes. The API documentation is at `http://localhost:8001/docs`.
 
 After pulling, compare your `.env` with `.env.example`: a new setting may be missing.
 

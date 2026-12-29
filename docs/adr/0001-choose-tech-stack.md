@@ -70,6 +70,7 @@ can supersede that part of this decision.
 |---|---|
 | Language | Python 3.15  |
 | Registry API | FastAPI (0.168.x, MIT)[^pypi] with Pydantic |
+| Web server * | `uvicorn` 0.58 (BSD-3-Clause), runs the FastAPI app; checked 2026-12-28[^uvicorn] |
 | Database | PostgreSQL 19 |
 | DB access | SQLAlchemy 2.1 + Alembic migrations[^sqla] |
 | Database driver * | `psycopg` 3.3 (LGPL-3.0)[^psycopg] |
@@ -117,6 +118,7 @@ can supersede that part of this decision.
 [^pg]: https://www.postgresql.org/support/versioning/ (checked 2026-12-17)
 [^sqla]: https://www.sqlalchemy.org/ , https://alembic.sqlalchemy.org/ (checked 2026-12-16)
 [^psycopg]: https://pypi.org/project/psycopg/ (checked 2026-12-24)
+[^uvicorn]: https://uvicorn.dev/ , https://pypi.org/project/uvicorn/ (checked 2026-12-28)
 [^settings]: https://pypi.org/project/pydantic-settings/ (checked 2026-12-24)
 [^semver]: https://python-semver.readthedocs.io/ , https://pypi.org/project/semver/ (checked 2026-12-24)
 [^markdown]: https://markdown-it-py.readthedocs.io/en/latest/security.html , https://pypi.org/project/nh3/ (checked 2026-12-24)
