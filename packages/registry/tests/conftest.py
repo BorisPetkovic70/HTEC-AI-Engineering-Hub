@@ -1,13 +1,25 @@
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
 
+from htec_ai_manifest import Manifest
+from htec_ai_registry.app import create_app
 from htec_ai_registry.db import make_engine
+from htec_ai_registry.dependencies import get_session
+from htec_ai_registry.models import Group, User
+from htec_ai_registry.seed import seed
+from htec_ai_registry.services.publishing import add_version
+from htec_ai_registry.storage import LocalStorage
+
+SEED_FOLDER = Path(__file__).parents[1] / "seed"
+AddPackage = Callable[..., None]
 
 
 @pytest.fixture(scope="session")
@@ -47,3 +59,47 @@ def session(engine: Engine) -> Iterator[Session]:
         with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> TestClient:
+    """The app, using the test's own session."""
+    app = create_app()
+    app.dependency_overrides[get_session] = lambda: session
+    return TestClient(app)
+
+
+@pytest.fixture
+def seed_packages(session: Session, tmp_path: Path) -> None:
+    """The packages of `make seed`."""
+    seed(session, LocalStorage(tmp_path / "storage"), SEED_FOLDER)
+
+
+@pytest.fixture
+def add_package(session: Session, tmp_path: Path) -> AddPackage:
+    """Add a version through the real service, which also sets the latest version."""
+    storage = LocalStorage(tmp_path / "storage")
+    author = User(handle="ana", display_name="Ana", email="ana@example.com")
+    session.add(author)
+    session.flush()
+
+    def add(name: str, version: str = "1.0.0", **fields: object) -> None:
+        namespace = name.removeprefix("@").split("/")[0]
+        if session.scalar(select(Group).where(Group.name == namespace)) is None:
+            session.add(Group(name=namespace, kind="team"))
+            session.flush()
+        manifest = Manifest.model_validate(
+            {
+                "schema_version": 1,
+                "name": name,
+                "version": version,
+                "type": "skill",
+                "description": "Synthetic package",
+                "targets": ["claude"],
+                "files": ["README.md"],
+            }
+            | fields
+        )
+        add_version(session, storage, manifest=manifest, archive=b"archive", author=author)
+
+    return add
