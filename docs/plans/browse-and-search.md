@@ -269,7 +269,7 @@ One commit per box:
 - [x] `feat(registry): Add page links`: also a link to the first page when the page is past the end.
 - [x] `feat(registry): Add portal error page`: invalid input gives a page with status 422 and a link to the catalogue. The
   API keeps its JSON errors.
-- [ ] `docs: Finish the catalogue list`: check that a built wheel contains the templates and static files.
+- [x] `docs: Finish the catalogue list`: check that a built wheel contains the templates and static files.
 
 **Tests:** the page and the API show the same packages; a description containing HTML is shown as text (AC8); an empty
 catalogue shows its message; the page links; AC7 in the portal, without `type`.
@@ -360,8 +360,6 @@ and code blocks do; a README over the limit and a missing archive both show the 
 ## Not checked yet
 
 - That testcontainers works in the CI runner. PR 2's CI run will show it.
-- That the build tool puts templates and static files into the wheel. A sample package built with `uv_build` on
-  2026-12-28 contained them. PR 4b checks the real one.
 
 ## Open questions for the mentor
 
