@@ -33,9 +33,13 @@ class PackagePage:
 
 
 def list_packages(
-    session: Session, *, page: int = FIRST_PAGE, per_page: int = DEFAULT_PER_PAGE
+    session: Session,
+    *,
+    q: str | None = None,
+    page: int = FIRST_PAGE,
+    per_page: int = DEFAULT_PER_PAGE,
 ) -> PackagePage:
-    """Return one page of the packages that have a latest version."""
+    """Return one page of the packages that have a latest version and contain every word of `q`."""
     # Joining on the latest version leaves out packages that have none.
     matches = (
         select(
@@ -50,6 +54,17 @@ def list_packages(
         .join(Group, Package.group_id == Group.id)
         .join(Version, Package.latest_version_id == Version.id)
     )
+    # SQL that builds one text for each package row. A word has no spaces, so it can't match across
+    # two parts.
+    text = func.concat_ws(
+        " ",
+        func.concat("@", Group.name, "/", Package.name),
+        Version.description,
+        func.array_to_string(Version.tags, " "),
+    )
+    for word in (q or "").split():
+        # autoescape: % and _ are wildcards in SQL, but visitors mean the characters.
+        matches = matches.where(text.icontains(word, autoescape=True))
     total = session.scalar(select(func.count()).select_from(matches.subquery())) or 0
     rows = session.execute(
         # Two packages never share both names, so the order is the same on every page.
