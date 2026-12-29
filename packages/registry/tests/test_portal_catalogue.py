@@ -62,11 +62,11 @@ def test_empty_catalogue_shows_message(client: TestClient) -> None:
 
 
 def test_stylesheet_of_the_page_can_be_loaded(client: TestClient) -> None:
-    links = re.findall(r'<link rel="stylesheet" href="([^"]+)"', client.get("/").text)
+    addresses = re.findall(r'<link rel="stylesheet" href="([^"]+)"', client.get("/").text)
 
-    assert links
-    for link in links:
-        response = client.get(link)
+    assert addresses
+    for address in addresses:
+        response = client.get(address)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/css")
 
@@ -96,6 +96,14 @@ def test_previous_link_leads_back(client: TestClient) -> None:
     address = link(second, "Previous")
     assert address is not None
     assert client.get(address).text == first
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_last_page_has_no_next_link(client: TestClient) -> None:
+    page = client.get("/?per_page=1&page=3").text
+
+    assert "Page 3 of 3" in page
+    assert link(page, "Next") is None
 
 
 @pytest.mark.usefixtures("seed_packages")
