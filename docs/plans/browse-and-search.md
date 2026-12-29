@@ -266,7 +266,7 @@ One commit per box:
   folder in `make check-hosts`.
 - [x] `feat(registry): Show packages on the home page`: base layout, a card per package with a type badge, and the message
   for an empty catalogue.
-- [ ] `feat(registry): Add page links`: also a link to the first page when the page is past the end.
+- [x] `feat(registry): Add page links`: also a link to the first page when the page is past the end.
 - [ ] `feat(registry): Add portal error page`: invalid input gives a page with status 422 and a link to the catalogue. The
   API keeps its JSON errors.
 - [ ] `docs: Finish the catalogue list`: check that a built wheel contains the templates and static files.

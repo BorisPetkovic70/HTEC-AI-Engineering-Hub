@@ -2,11 +2,18 @@
 
 import re
 from collections.abc import Callable
+from html import unescape
 
 import pytest
 from fastapi.testclient import TestClient
 
 AddPackage = Callable[..., None]
+
+
+def link(page: str, text: str) -> str | None:
+    """The address of the link with this text, or None if the page doesn't have it."""
+    match = re.search(rf'href="([^"]*)">{text}</a>', page)
+    return unescape(match[1]) if match else None
 
 
 @pytest.mark.usefixtures("seed_packages")
@@ -62,3 +69,52 @@ def test_stylesheet_of_the_page_can_be_loaded(client: TestClient) -> None:
         response = client.get(link)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/css")
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_next_links_lead_through_all_packages(client: TestClient) -> None:
+    names = []
+    address: str | None = "/?per_page=1"
+    while address:
+        page = client.get(address).text
+        names += re.findall(r"@[a-z]+/[a-z-]+", page)
+        address = link(page, "Next")
+
+    # One package per page also shows that the links keep per_page.
+    assert names == [
+        "@embedded/cpp-code-review",
+        "@embedded/cpp-coding-guidelines",
+        "@ana/git-helpers",
+    ]
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_previous_link_leads_back(client: TestClient) -> None:
+    first, second = (client.get(f"/?per_page=2&page={number}").text for number in (1, 2))
+
+    assert link(first, "Previous") is None
+    address = link(second, "Previous")
+    assert address is not None
+    assert client.get(address).text == first
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_single_page_has_no_page_links(client: TestClient) -> None:
+    page = client.get("/").text
+
+    assert link(page, "Previous") is None
+    assert link(page, "Next") is None
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_page_past_the_end_links_to_the_first(client: TestClient) -> None:
+    page = client.get("/?per_page=2&page=99").text
+
+    assert "No packages found" in page
+    address = link(page, "Go to the first page")
+    assert address is not None
+    assert "@embedded/cpp-code-review" in client.get(address).text
+
+
+def test_empty_catalogue_has_no_link_to_the_first_page(client: TestClient) -> None:
+    assert link(client.get("/").text, "Go to the first page") is None

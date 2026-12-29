@@ -25,7 +25,21 @@
   </div>
   {% endfor %}
 </div>
+{% if last_page > 1 %}
+<nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="Pages">
+  {% if page > 1 %}
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page - 1) }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page }} of {{ last_page }}</span>
+  {% if page < last_page %}
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page + 1) }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
 {% else %}
 <p>No packages found</p>
+{% if result.total %}
+<p><a href="{{ link_to(1) }}">Go to the first page</a></p>
+{% endif %}
 {% endif %}
 {% endblock %}
