@@ -27,8 +27,8 @@ in the PR.
 | 4a | `feat/list-packages-api` | Catalogue list in the API | merged | #9 |
 | 4b | `feat/list-packages-portal` | Catalogue list in the portal | merged | #10 |
 | 5a | `feat/more-seed-packages` | The other seven seed packages | merged | #11 |
-| 5b | `feat/search-packages-api` | Search and filters in the API | in progress | |
-| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | todo | |
+| 5b | `feat/search-packages-api` | Search and filters in the API | merged | #12 |
+| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | in progress | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
@@ -336,7 +336,7 @@ as not given.
 
 One commit per box:
 
-- [ ] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
+- [x] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
   other filters and goes back to page 1.
 - [ ] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
   page 1.

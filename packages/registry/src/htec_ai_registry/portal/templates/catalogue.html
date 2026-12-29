@@ -4,6 +4,15 @@
 
 {% block content %}
 <h1 class="h3 mb-3">Packages</h1>
+<form class="d-flex gap-2 mb-3" action="/" role="search">
+  {# Keep the rest of the address, but start at page 1. #}
+  {% for name, value in request.query_params.items() if name not in ("q", "page") %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% endfor %}
+  <input class="form-control" id="search" type="search" name="q" value="{{ q or "" }}" maxlength="100"
+    placeholder="Search by name, description or tag" aria-label="Search packages">
+  <button class="btn btn-primary">Search</button>
+</form>
 {% if result.items %}
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
   {% for package in result.items %}
