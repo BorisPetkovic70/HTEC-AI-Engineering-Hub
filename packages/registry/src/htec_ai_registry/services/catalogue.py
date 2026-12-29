@@ -1,0 +1,69 @@
+"""Find packages in the registry."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from htec_ai_registry.models import Group, Package, Version
+
+# Used when a visitor or CLI doesn't choose. The API and the portal must use the same values.
+FIRST_PAGE = 1
+DEFAULT_PER_PAGE = 20
+
+
+@dataclass(frozen=True)
+class PackageSummary:
+    """A package as shown in a list. The content is that of its latest version."""
+
+    name: str  # with namespace, e.g. `@embedded/cpp-code-review`
+    type: str
+    description: str
+    tags: list[str]
+    targets: list[str]
+    latest_version: str
+
+
+@dataclass(frozen=True)
+class PackagePage:
+    """One page of packages, and the number of packages on all pages together."""
+
+    items: list[PackageSummary]
+    total: int
+
+
+def list_packages(
+    session: Session, *, page: int = FIRST_PAGE, per_page: int = DEFAULT_PER_PAGE
+) -> PackagePage:
+    """Return one page of the packages that have a latest version."""
+    # Joining on the latest version leaves out packages that have none.
+    matches = (
+        select(
+            Group.name.label("namespace"),
+            Package.name,
+            Package.type,
+            Version.description,
+            Version.tags,
+            Version.targets,
+            Version.version,
+        )
+        .join(Group, Package.group_id == Group.id)
+        .join(Version, Package.latest_version_id == Version.id)
+    )
+    total = session.scalar(select(func.count()).select_from(matches.subquery())) or 0
+    rows = session.execute(
+        # Two packages never share both names, so the order is the same on every page.
+        matches.order_by(Package.name, Group.name).limit(per_page).offset((page - 1) * per_page)
+    )
+    items = [
+        PackageSummary(
+            name=f"@{row.namespace}/{row.name}",
+            type=row.type,
+            description=row.description,
+            tags=row.tags,
+            targets=row.targets,
+            latest_version=row.version,
+        )
+        for row in rows
+    ]
+    return PackagePage(items=items, total=total)
