@@ -14,13 +14,20 @@ from htec_ai_registry.services.publishing import PublishError, add_version, buil
 from htec_ai_registry.storage import LocalStorage, Storage
 
 USERS = {"ana": "Ana", "marko": "Marko"}
-TEAMS = {"embedded": ["ana", "marko"]}
+TEAMS = {"embedded": ["ana", "marko"], "platform": ["marko"], "web": ["ana"]}
 
 # Package folder and author. A package comes after the ones it depends on.
 PACKAGES = [
     ("embedded/cpp-coding-guidelines", "ana"),
     ("embedded/cpp-code-review", "marko"),
     ("ana/git-helpers", "ana"),
+    ("marko/git-helpers", "marko"),
+    ("platform/security-reviewer", "marko"),
+    ("web/accessibility-checker", "ana"),
+    ("platform/release-checklist", "marko"),
+    ("web/pr-description", "ana"),
+    ("platform/postgres-tools", "marko"),
+    ("ana/explain-code", "ana"),
 ]
 
 

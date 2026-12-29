@@ -23,7 +23,7 @@ def test_page_shows_the_same_packages_as_the_api(client: TestClient) -> None:
     page = client.get("/")
 
     assert page.status_code == 200
-    assert len(names) == 3
+    assert len(names) == 10
     assert re.findall(r"@[a-z]+/[a-z-]+", page.text) == names
 
 
@@ -82,9 +82,16 @@ def test_next_links_lead_through_all_packages(client: TestClient) -> None:
 
     # One package per page also shows that the links keep per_page.
     assert names == [
+        "@web/accessibility-checker",
         "@embedded/cpp-code-review",
         "@embedded/cpp-coding-guidelines",
+        "@ana/explain-code",
         "@ana/git-helpers",
+        "@marko/git-helpers",
+        "@platform/postgres-tools",
+        "@web/pr-description",
+        "@platform/release-checklist",
+        "@platform/security-reviewer",
     ]
 
 
@@ -100,9 +107,9 @@ def test_previous_link_leads_back(client: TestClient) -> None:
 
 @pytest.mark.usefixtures("seed_packages")
 def test_last_page_has_no_next_link(client: TestClient) -> None:
-    page = client.get("/?per_page=1&page=3").text
+    page = client.get("/?per_page=1&page=10").text
 
-    assert "Page 3 of 3" in page
+    assert "Page 10 of 10" in page
     assert link(page, "Next") is None
 
 

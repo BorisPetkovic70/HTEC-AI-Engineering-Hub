@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "postgres-tools": {
+      "command": "example-postgres-server",
+      "args": ["--read-only"]
+    }
+  }
+}

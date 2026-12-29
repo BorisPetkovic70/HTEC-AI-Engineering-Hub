@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@platform/security-reviewer"
+version: 1.0.0
+type: agent
+description: Reviews changes for common security problems
+tags: [security, code-review]
+targets: [claude]
+files: [README.md, AGENT.md]

@@ -25,8 +25,10 @@ in the PR.
 | 3a | `feat/local-storage` | Local storage and version service | merged | #7 |
 | 3b | `feat/seed-packages` | Seed command and first packages | merged | #8 |
 | 4a | `feat/list-packages-api` | Catalogue list in the API | merged | #9 |
-| 4b | `feat/list-packages-portal` | Catalogue list in the portal | in progress | |
-| 5 | `feat/search-packages` | Search, filters, tabs | todo | |
+| 4b | `feat/list-packages-portal` | Catalogue list in the portal | merged | #10 |
+| 5a | `feat/more-seed-packages` | The other seven seed packages | in progress | |
+| 5b | `feat/search-packages-api` | Search and filters in the API | todo | |
+| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
@@ -277,24 +279,66 @@ catalogue shows its message; the page links; AC7 in the portal, without `type`.
 **Try it:** `make dev`, open the home page, then add `?per_page=2&page=2`, `?page=99` and `?page=0`.
 **Done when:** the browser and the API show the same seeded packages.
 
-### PR 5: search, filters and tabs (`feat/search-packages`)
+### PR 5a: the other seed packages (`feat/more-seed-packages`)
 
-**Read first:** `docs/specs/browse-packages.md`.
+PR 5 was split, because together the parts would be over 400 lines. The seed packages come first, because the search
+criteria assume all ten.
 
-- [ ] `q`, `type` and `tag` in the service, the API and the page.
-- [ ] Tabs for All and the six types, tags as links, and a search box. Changing one filter keeps the others and goes back
-  to page 1.
-- [ ] htmx in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which doesn't use it.
-- [ ] Plain links and a plain form. htmx only swaps the results and shows the loading indicator.
-- [ ] Empty state: "No packages found".
-- [ ] The other seven seed packages.
+**Read first:** "Seed packages" in `docs/specs/browse-packages.md`.
 
-**Tests:** finds by name, description and tag; ignores upper/lower case; `%` and `_` are searched as plain text; filters
-combine; a tag matches exactly (`cpp` doesn't match a tag `cpp-tools`); no matches shows the message.
+One commit per box:
 
-**Try it:** search `cpp`, click a tag, change tabs, then repeat with JavaScript turned off.
-**Done when:** every seeded package can be found by name and by tag.
-**Commits:** list them here before starting the PR.
+- [x] `docs: Split search into three PRs`: this plan, and two changes in the spec: a null character in `tag` gives 422,
+  and what is replaced without a reload.
+- [x] `feat(registry): Add the other seed packages`: seven packages, and the teams `platform` and `web`. Update the tests
+  that expect three packages.
+
+**Tests:** AC1 with all ten packages; AC5.
+
+**Try it:** run `make seed` twice, then open the home page.
+**Done when:** the browser and the API show all ten packages, and the second run adds nothing.
+
+### PR 5b: search in the API (`feat/search-packages-api`)
+
+**Read first:** R4 to R6 in `docs/specs/browse-packages.md`.
+
+One commit per box:
+
+- [ ] `feat(registry): Search packages by text`: `q` in the service. Every word must appear in the full name, the
+  description or a tag.
+- [ ] `feat(registry): Add package filters`: `type` and `tag` in the service.
+- [ ] `feat(registry): Add search inputs to the API`: checked inputs in `dependencies.py`, used by the endpoint.
+
+**Tests first (service):** AC9 to AC14: finds by name, description and tag; ignores upper/lower case; `%` and `_` are
+searched as plain text; filters combine; a tag matches only as a whole.
+**Tests after (endpoint):** the API side of AC7 for `type` and of AC15; a null character in `tag`; an empty value counts
+as not given.
+
+**Try it:** `curl "http://localhost:8001/api/v1/packages?q=cpp&type=skill"`.
+**Done when:** the API finds every seeded package by name and by tag.
+
+### PR 5c: search in the portal (`feat/search-packages-portal`)
+
+**Read first:** R7 to R9 in `docs/specs/browse-packages.md`.
+
+One commit per box:
+
+- [ ] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
+  other filters and goes back to page 1.
+- [ ] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
+  page 1.
+- [ ] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
+- [ ] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
+  doesn't use it.
+- [ ] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
+  always sends the whole page and htmx takes its part, so there are no extra routes.
+
+**Tests:** AC7 for `type`, and AC15 to AC18, in the portal; every manifest type has a tab; search text containing HTML is
+shown as text; the page and the API show the same packages for the same filters.
+
+**Try it:** search `cpp`, click a tag, change tabs, press Back, then repeat with JavaScript turned off (AC19). Slow down the
+network in the browser's developer tools to see the loading indicator (AC20).
+**Done when:** every seeded package can be found by name and by tag in the browser.
 
 ### PR 6: package detail and error pages (`feat/package-detail`)
 
@@ -341,6 +385,14 @@ and code blocks do; a README over the limit and a missing archive both show the 
 
 - **Empty values:** FastAPI answers 422 to `?page=`, but the spec says an empty value counts as not given. `PageParam` and
   `PerPageParam` in `dependencies.py` handle it; new inputs need the same.
+- **Limits on optional inputs:** a length limit directly on `str | None` gives a server error for `?q=`, because the empty
+  value has become `None`. Put the limit on the inner `str`.
+- **htmx and error pages:** by default htmx ignores a response with status 4xx or 5xx, so the visitor sees nothing happen.
+  Its `responseHandling` setting must show our error page.
+- **htmx loading indicator:** htmx itself adds the CSS that hides the indicator, so without JavaScript it would always be
+  visible. Use our own CSS.
+- **htmx and the detail page (PR 6):** links from the cards need `hx-boost="false"`. Otherwise htmx looks for the catalogue
+  on the detail page, where it doesn't exist.
 - **Ports:** 5432 and 8000 are often taken by other local projects, so we use 5433 for the database and 8001 for the app.
 - **`make check-hosts` and Bootstrap:** the licence comment in Bootstrap's CSS contains a git host, so CI fails unless
   `static/vendor/` is excluded.
@@ -365,7 +417,7 @@ and code blocks do; a README over the limit and a missing archive both show the 
 
 - Is a tab for each of the six package types fine? The original scope lists four: skills, agents, workflows, templates.
 - Is a driver under LGPL-3.0 (`psycopg`) acceptable, and is there a list of approved licences?
-- For information: htmx arrives with search (PR 5) and not with the catalogue list, because nothing uses it before that.
+- For information: htmx arrives with search (PR 5c) and not with the catalogue list, because nothing uses it before that.
 - Review of the domain model. If it changes after PR 2, we add a migration; there is no real data to lose.
 
 ## Final check

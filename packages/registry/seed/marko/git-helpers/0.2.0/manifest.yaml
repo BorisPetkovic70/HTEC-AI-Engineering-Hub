@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@marko/git-helpers"
+version: 0.2.0
+type: skill
+description: Clean up Git branches before opening a pull request
+tags: [git]
+targets: [claude, codex]
+files: [README.md, SKILL.md]

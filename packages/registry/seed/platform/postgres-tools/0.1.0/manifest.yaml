@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@platform/postgres-tools"
+version: 0.1.0
+type: mcp-config
+description: Lets an AI tool read the structure of a PostgreSQL database
+tags: [database, postgresql]
+targets: [claude]
+files: [README.md, mcp.json]

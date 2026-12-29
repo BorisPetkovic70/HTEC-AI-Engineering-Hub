@@ -1,0 +1,8 @@
+schema_version: 1
+name: "@web/pr-description"
+version: 1.0.0
+type: template
+description: Template for a clear pull request description
+tags: [git, documentation]
+targets: [claude, codex]
+files: [README.md, TEMPLATE.md]
