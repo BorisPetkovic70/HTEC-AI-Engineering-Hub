@@ -26,8 +26,8 @@ in the PR.
 | 3b | `feat/seed-packages` | Seed command and first packages | merged | #8 |
 | 4a | `feat/list-packages-api` | Catalogue list in the API | merged | #9 |
 | 4b | `feat/list-packages-portal` | Catalogue list in the portal | merged | #10 |
-| 5a | `feat/more-seed-packages` | The other seven seed packages | in progress | |
-| 5b | `feat/search-packages-api` | Search and filters in the API | todo | |
+| 5a | `feat/more-seed-packages` | The other seven seed packages | merged | #11 |
+| 5b | `feat/search-packages-api` | Search and filters in the API | in progress | |
 | 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
@@ -44,6 +44,19 @@ archives. PR 4a is the first demo, and PR 4b the first page.
 
 **Out:** login, publishing, the git storage repo, the download endpoint, version history, CLI commands, a Docker image
 of the app. Put new ideas here instead of adding them to a PR.
+
+**Later: better search.** Look at search again once real packages are published, in its own PR, because it changes R4 and
+R6 of the spec:
+
+1. Ranking: matches in the name first, then in tags, then in the description.
+2. At about 10,000 packages, or when a search takes over 200 ms: a `tsvector` column on `versions`, filled when a version
+   is published, with a GIN index. It matches from the start of a word, so `ai` no longer finds "maintain", but `sql` no
+   longer finds "postgresql". `c++` needs special handling, because PostgreSQL reads it as `c`.
+
+Measured on 2026-12-29 with made-up packages, for the total and one page: searching one word takes about 65 ms with 10,000
+packages and about 1 s with 100,000. Every word adds time: with 10,000 packages, 3 words take about 140 ms and 50 words
+about 2 s. The 100 characters allow 50 words and searching needs no login, so before there are thousands of packages,
+consider a limit on the number of words. That changes the spec.
 
 ## Decisions
 
@@ -304,10 +317,10 @@ One commit per box:
 
 One commit per box:
 
-- [ ] `feat(registry): Search packages by text`: `q` in the service. Every word must appear in the full name, the
+- [x] `feat(registry): Search packages by text`: `q` in the service. Every word must appear in the full name, the
   description or a tag.
-- [ ] `feat(registry): Add package filters`: `type` and `tag` in the service.
-- [ ] `feat(registry): Add search inputs to the API`: checked inputs in `dependencies.py`, used by the endpoint.
+- [x] `feat(registry): Add package filters`: `type` and `tag` in the service.
+- [x] `feat(registry): Add search inputs to the API`: checked inputs in `dependencies.py`, used by the endpoint.
 
 **Tests first (service):** AC9 to AC14: finds by name, description and tag; ignores upper/lower case; `%` and `_` are
 searched as plain text; filters combine; a tag matches only as a whole.

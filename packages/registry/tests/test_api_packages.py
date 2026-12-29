@@ -60,8 +60,28 @@ def test_returns_the_requested_page(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "value", "total"), [("q", "cpp", 2), ("type", "workflow", 1), ("tag", "git", 4)]
+)
+def test_filters_the_list(client: TestClient, name: str, value: str, total: int) -> None:
+    body = client.get(URL, params={name: value}).json()
+
+    # The rules of each filter are tested in test_search.py.
+    assert body["total"] == total
+
+
+@pytest.mark.parametrize(
     ("name", "value"),
-    [("page", "0"), ("page", "10001"), ("page", "two"), ("per_page", "0"), ("per_page", "101")],
+    [
+        ("page", "0"),
+        ("page", "10001"),
+        ("page", "two"),
+        ("per_page", "0"),
+        ("per_page", "101"),
+        ("q", "a" * 101),
+        ("q", "a\0b"),
+        ("type", "banana"),
+        ("tag", "a\0b"),
+    ],
 )
 def test_refuses_value_outside_the_limits(client: TestClient, name: str, value: str) -> None:
     response = client.get(URL, params={name: value})
@@ -70,13 +90,14 @@ def test_refuses_value_outside_the_limits(client: TestClient, name: str, value: 
     assert [error["loc"] for error in response.json()["detail"]] == [["query", name]]
 
 
-@pytest.mark.parametrize("params", [{"page": "10000"}, {"per_page": "100"}])
+@pytest.mark.parametrize("params", [{"page": "10000"}, {"per_page": "100"}, {"q": "a" * 100}])
 def test_accepts_the_highest_values(client: TestClient, params: dict[str, str]) -> None:
     assert client.get(URL, params=params).status_code == 200
 
 
 def test_empty_value_counts_as_not_given(client: TestClient) -> None:
-    response = client.get(f"{URL}?page=&per_page=")
+    response = client.get(f"{URL}?q=&type=&tag=&page=&per_page=")
 
     assert response.status_code == 200
-    assert (response.json()["page"], response.json()["per_page"]) == (1, 20)
+    body = response.json()
+    assert (body["total"], body["page"], body["per_page"]) == (10, 1, 20)
