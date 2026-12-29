@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from htec_ai_manifest import PackageType
 from htec_ai_registry.models import Group, Package, Version
 
 # Used when a visitor or CLI doesn't choose. The API and the portal must use the same values.
@@ -36,10 +37,12 @@ def list_packages(
     session: Session,
     *,
     q: str | None = None,
+    type: PackageType | None = None,
+    tag: str | None = None,
     page: int = FIRST_PAGE,
     per_page: int = DEFAULT_PER_PAGE,
 ) -> PackagePage:
-    """Return one page of the packages that have a latest version and contain every word of `q`."""
+    """Return one page of the packages that have a latest version and match every given filter."""
     # Joining on the latest version leaves out packages that have none.
     matches = (
         select(
@@ -65,6 +68,10 @@ def list_packages(
     for word in (q or "").split():
         # autoescape: % and _ are wildcards in SQL, but visitors mean the characters.
         matches = matches.where(text.icontains(word, autoescape=True))
+    if type is not None:
+        matches = matches.where(Package.type == type)
+    if tag is not None:
+        matches = matches.where(Version.tags.contains([tag]))
     total = session.scalar(select(func.count()).select_from(matches.subquery())) or 0
     rows = session.execute(
         # Two packages never share both names, so the order is the same on every page.

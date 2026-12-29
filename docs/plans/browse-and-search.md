@@ -317,7 +317,7 @@ One commit per box:
 
 - [x] `feat(registry): Search packages by text`: `q` in the service. Every word must appear in the full name, the
   description or a tag.
-- [ ] `feat(registry): Add package filters`: `type` and `tag` in the service.
+- [x] `feat(registry): Add package filters`: `type` and `tag` in the service.
 - [ ] `feat(registry): Add search inputs to the API`: checked inputs in `dependencies.py`, used by the endpoint.
 
 **Tests first (service):** AC9 to AC14: finds by name, description and tag; ignores upper/lower case; `%` and `_` are
