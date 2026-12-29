@@ -3,9 +3,12 @@
 import re
 from collections.abc import Callable
 from html import unescape
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
+
+from htec_ai_manifest import PackageType
 
 AddPackage = Callable[..., None]
 
@@ -152,6 +155,7 @@ def test_empty_catalogue_has_no_link_to_the_first_page(client: TestClient) -> No
         ("page=0&per_page=101", "page, per_page"),
         ("q=" + "a" * 101, "q"),
         ("q=a%00b", "q"),
+        ("type=banana", "type"),
     ],
 )
 def test_invalid_input_shows_error_page(client: TestClient, query: str, refused: str) -> None:
@@ -200,3 +204,64 @@ def test_page_links_keep_the_search_text(client: TestClient) -> None:
     assert address is not None
     page = client.get(address).text
     assert re.findall(r"@[a-z]+/[a-z-]+", page) == ["@embedded/cpp-coding-guidelines"]
+
+
+def active_tab(page: str) -> str:
+    """The label of the tab that is marked as the current one."""
+    tabs = re.findall(r'aria-current="page"[^>]*>([^<]*)</a>', page)
+    assert len(tabs) == 1
+    return str(tabs[0])
+
+
+@pytest.mark.usefixtures("seed_packages")
+@pytest.mark.parametrize(
+    ("label", "package_type"),
+    [
+        ("Skills", "skill"),
+        ("Agents", "agent"),
+        ("Workflows", "workflow"),
+        ("Templates", "template"),
+        ("MCP configs", "mcp-config"),
+        ("Prompts", "prompt"),
+    ],
+)
+def test_tab_shows_the_packages_of_its_type(
+    client: TestClient, label: str, package_type: str
+) -> None:
+    items = client.get("/api/v1/packages", params={"type": package_type}).json()["items"]
+    address = link(client.get("/").text, label)
+    assert address is not None
+
+    page = client.get(address).text
+
+    assert items
+    assert re.findall(r"@[a-z]+/[a-z-]+", page) == [item["name"] for item in items]
+    assert active_tab(page) == label
+
+
+def test_every_package_type_has_a_tab(client: TestClient) -> None:
+    page = client.get("/").text
+
+    # A new type in the manifest needs a tab too, otherwise nobody can browse it.
+    for package_type in get_args(PackageType):
+        assert f'href="?type={package_type}"' in page
+
+
+def test_all_tab_removes_the_type(client: TestClient) -> None:
+    page = client.get("/?type=skill&q=git").text
+
+    assert link(page, "All") == "?q=git"
+    assert active_tab(client.get("/?q=git").text) == "All"
+
+
+def test_tab_keeps_everything_except_the_page_number(client: TestClient) -> None:
+    page = client.get("/?q=git&per_page=2&page=2").text
+
+    # No page number, so the tab starts at page 1.
+    assert link(page, "Skills") == "?q=git&per_page=2&type=skill"
+
+
+def test_search_form_keeps_the_type(client: TestClient) -> None:
+    page = client.get("/?type=skill").text
+
+    assert search_form(page) == {"q": "", "type": "skill"}

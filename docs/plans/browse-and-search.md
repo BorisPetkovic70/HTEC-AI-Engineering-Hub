@@ -338,7 +338,7 @@ One commit per box:
 
 - [x] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
   other filters and goes back to page 1.
-- [ ] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
+- [x] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
   page 1.
 - [ ] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
 - [ ] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
