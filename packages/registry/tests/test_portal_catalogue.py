@@ -118,3 +118,21 @@ def test_page_past_the_end_links_to_the_first(client: TestClient) -> None:
 
 def test_empty_catalogue_has_no_link_to_the_first_page(client: TestClient) -> None:
     assert link(client.get("/").text, "Go to the first page") is None
+
+
+@pytest.mark.parametrize(
+    ("query", "refused"),
+    [
+        ("page=0", "page"),
+        ("page=10001", "page"),
+        ("per_page=101", "per_page"),
+        ("page=0&per_page=101", "page, per_page"),
+    ],
+)
+def test_invalid_input_shows_error_page(client: TestClient, query: str, refused: str) -> None:
+    response = client.get(f"/?{query}")
+
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("text/html")
+    assert f"isn&#39;t allowed for: {refused}." in response.text
+    assert link(response.text, "Go to all packages") == "/"
