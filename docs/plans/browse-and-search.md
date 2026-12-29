@@ -24,8 +24,8 @@ in the PR.
 | 2 | `feat/registry-models` | Database tables and migrations | merged | #6 |
 | 3a | `feat/local-storage` | Local storage and version service | merged | #7 |
 | 3b | `feat/seed-packages` | Seed command and first packages | merged | #8 |
-| 4a | `feat/list-packages-api` | Catalogue list in the API | in progress | |
-| 4b | `feat/list-packages-portal` | Catalogue list in the portal | todo | |
+| 4a | `feat/list-packages-api` | Catalogue list in the API | merged | #9 |
+| 4b | `feat/list-packages-portal` | Catalogue list in the portal | in progress | |
 | 5 | `feat/search-packages` | Search, filters, tabs | todo | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
@@ -262,7 +262,7 @@ counts as not given.
 
 One commit per box:
 
-- [ ] `chore(registry): Add Bootstrap CSS`: in `static/vendor/`, with its version and licence noted. Exclude only that
+- [x] `chore(registry): Add Bootstrap CSS`: in `static/vendor/`, with its version and licence noted. Exclude only that
   folder in `make check-hosts`.
 - [ ] `feat(registry): Show packages on the home page`: base layout, a card per package with a type badge, and the message
   for an empty catalogue.

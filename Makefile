@@ -38,9 +38,11 @@ audit:
 	uv run pip-audit --skip-editable
 
 # Hosts and URLs belong in configuration, never in code (ADR-0003, ADR-0004).
-# Docs are excluded: their footnotes link to official documentation.
+# Docs are excluded: their footnotes link to official documentation. So is the folder with files
+# copied from other projects: their licence comments contain hosts.
+VENDOR = packages/registry/src/htec_ai_registry/portal/static/vendor/
 check-hosts:
-	@if grep -rn -E "github\.com|bitbucket\.org|pypi\.org" packages/; then \
+	@if grep -rn -E "github\.com|bitbucket\.org|pypi\.org" packages/ | grep -v "^$(VENDOR)"; then \
 		echo "error: hard-coded host found in packages/ (move it to configuration)"; exit 1; \
 	else echo "check-hosts: ok"; fi
 
