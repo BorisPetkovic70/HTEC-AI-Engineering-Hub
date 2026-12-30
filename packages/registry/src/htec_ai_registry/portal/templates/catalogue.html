@@ -4,6 +4,35 @@
 
 {% block content %}
 <h1 class="h3 mb-3">Packages</h1>
+<div class="loading spinner-border text-primary" id="loading" role="status">
+  <span class="visually-hidden">Loading</span>
+</div>
+{# With JavaScript, htmx follows the links and the form in here: it loads the whole page, but replaces only this part.
+   A new click cancels the one before it, so an old answer can't replace a newer one. #}
+<div id="catalogue" hx-boost="true" hx-target="#catalogue" hx-select="#catalogue" hx-swap="outerHTML show:window:top"
+  hx-sync="#catalogue:replace" hx-indicator="#loading">
+<form class="d-flex gap-2 mb-3" action="/" role="search">
+  {# Keep the rest of the address, but start at page 1. #}
+  {% for name, value in request.query_params.items() if name not in ("q", "page") %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% endfor %}
+  <input class="form-control" id="search" type="search" name="q" value="{{ q or "" }}" maxlength="100"
+    placeholder="Search by name, description or tag" aria-label="Search packages">
+  <button class="btn btn-primary">Search</button>
+</form>
+<ul class="nav nav-tabs mb-3">
+  {% for value, label in tabs.items() %}
+  <li class="nav-item">
+    <a class="nav-link{{ " active" if value == type }}" {% if value == type %}aria-current="page" {% endif %}href="{{ link_with(type=value, page=None) }}">{{ label }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% if tag %}
+<p>
+  Tag: <span class="badge text-bg-secondary text-break text-wrap">{{ tag }}</span>
+  <a class="small" href="{{ link_with(tag=None, page=None) }}">Remove tag</a>
+</p>
+{% endif %}
 {% if result.items %}
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
   {% for package in result.items %}
@@ -16,8 +45,8 @@
           <span class="text-body-secondary small">{{ package.latest_version }}</span>
         </p>
         <p class="card-text text-break">{{ package.description }}</p>
-        {% for tag in package.tags %}
-        <span class="badge text-bg-light border">{{ tag }}</span>
+        {% for name in package.tags %}
+        <a class="badge text-bg-light border text-decoration-none" href="{{ link_with(tag=name, page=None) }}">{{ name }}</a>
         {% endfor %}
       </div>
       <div class="card-footer small text-body-secondary">For {{ package.targets | join(", ") }}</div>
@@ -28,18 +57,19 @@
 {% if last_page > 1 %}
 <nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="Pages">
   {% if page > 1 %}
-  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page - 1) }}">Previous</a>
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_with(page=page - 1) }}">Previous</a>
   {% endif %}
   <span>Page {{ page }} of {{ last_page }}</span>
   {% if page < last_page %}
-  <a class="btn btn-outline-primary btn-sm" href="{{ link_to(page + 1) }}">Next</a>
+  <a class="btn btn-outline-primary btn-sm" href="{{ link_with(page=page + 1) }}">Next</a>
   {% endif %}
 </nav>
 {% endif %}
 {% else %}
 <p>No packages found</p>
 {% if result.total %}
-<p><a href="{{ link_to(1) }}">Go to the first page</a></p>
+<p><a href="{{ link_with(page=None) }}">Go to the first page</a></p>
 {% endif %}
 {% endif %}
+</div>
 {% endblock %}

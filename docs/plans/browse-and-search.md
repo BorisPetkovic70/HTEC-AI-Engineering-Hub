@@ -27,8 +27,8 @@ in the PR.
 | 4a | `feat/list-packages-api` | Catalogue list in the API | merged | #9 |
 | 4b | `feat/list-packages-portal` | Catalogue list in the portal | merged | #10 |
 | 5a | `feat/more-seed-packages` | The other seven seed packages | merged | #11 |
-| 5b | `feat/search-packages-api` | Search and filters in the API | in progress | |
-| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | todo | |
+| 5b | `feat/search-packages-api` | Search and filters in the API | merged | #12 |
+| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | in progress | |
 | 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
@@ -57,6 +57,10 @@ Measured on 2026-12-29 with made-up packages, for the total and one page: search
 packages and about 1 s with 100,000. Every word adds time: with 10,000 packages, 3 words take about 140 ms and 50 words
 about 2 s. The 100 characters allow 50 words and searching needs no login, so before there are thousands of packages,
 consider a limit on the number of words. That changes the spec.
+
+**Later: several tags at once.** Clicking a second tag adds it instead of replacing the first (`?tag=cpp&tag=git`), and a
+package must have all of them. In its own PR, once packages have enough tags to make it useful. It changes the inputs and
+R5 of the spec. Links with one tag keep working.
 
 ## Decisions
 
@@ -336,14 +340,14 @@ as not given.
 
 One commit per box:
 
-- [ ] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
+- [x] `feat(registry): Add search box`: a plain form that searches on Enter or the button, not while typing. It keeps the
   other filters and goes back to page 1.
-- [ ] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
+- [x] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
   page 1.
-- [ ] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
-- [ ] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
+- [x] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
+- [x] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
   doesn't use it.
-- [ ] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
+- [x] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
   always sends the whole page and htmx takes its part, so there are no extra routes.
 
 **Tests:** AC7 for `type`, and AC15 to AC18, in the portal; every manifest type has a tab; search text containing HTML is
@@ -362,12 +366,16 @@ network in the browser's developer tools to see the loading indicator (AC20).
   tags, latest version, author, publish date and dependencies.
 - [ ] Dependencies link to their own detail pages.
 - [ ] 404 for an unknown package. 503 with a clear message if the database is down. The API returns JSON errors, the
-  portal returns pages.
+  portal returns pages. Let htmx show 5xx pages too: in `base.html` it shows only 4xx, because a 5xx answer has no page yet,
+  so a click does nothing.
+- [ ] A click also does nothing when the server can't be reached. There is no answer then, so `responseHandling` in
+  `base.html` can't help. Idea: on `htmx:sendError`, open the address normally, so the browser shows its own error.
 
 **Tests:** shows the latest version and not the pre-release; `@ana/git-helpers` and `@marko/git-helpers` aren't mixed up;
 an unknown package gives 404; an error response holds no SQL, path or stack trace.
 
-**Try it:** click every catalogue card, open an unknown package, then stop the database and reload.
+**Try it:** click every catalogue card, open an unknown package, then stop the database and reload. Also stop
+the app and click a tab.
 **Done when:** every card opens the right detail page.
 **Commits:** list them here before starting the PR.
 

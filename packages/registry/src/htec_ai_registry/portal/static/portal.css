@@ -1,0 +1,15 @@
+/* Our own styles. Everything else comes from Bootstrap. */
+
+/* Hidden until htmx adds its class during a request, so it never shows without JavaScript. */
+.loading {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  visibility: hidden;
+}
+
+/* The short delay keeps it from flashing when the answer is fast. */
+.loading.htmx-request {
+  visibility: visible;
+  transition: visibility 0s 0.2s;
+}
