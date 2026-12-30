@@ -20,6 +20,12 @@
   </li>
   {% endfor %}
 </ul>
+{% if tag %}
+<p>
+  Tag: <span class="badge text-bg-secondary text-break text-wrap">{{ tag }}</span>
+  <a class="small" href="{{ link_with(tag=None, page=None) }}">Remove tag</a>
+</p>
+{% endif %}
 {% if result.items %}
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
   {% for package in result.items %}
@@ -32,8 +38,8 @@
           <span class="text-body-secondary small">{{ package.latest_version }}</span>
         </p>
         <p class="card-text text-break">{{ package.description }}</p>
-        {% for tag in package.tags %}
-        <span class="badge text-bg-light border">{{ tag }}</span>
+        {% for name in package.tags %}
+        <a class="badge text-bg-light border text-decoration-none" href="{{ link_with(tag=name, page=None) }}">{{ name }}</a>
         {% endfor %}
       </div>
       <div class="card-footer small text-body-secondary">For {{ package.targets | join(", ") }}</div>

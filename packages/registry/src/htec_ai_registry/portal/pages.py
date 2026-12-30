@@ -14,6 +14,7 @@ from htec_ai_registry.dependencies import (
     PerPageParam,
     SearchParam,
     SessionDep,
+    TagParam,
     TypeParam,
 )
 from htec_ai_registry.services import catalogue
@@ -44,11 +45,12 @@ def show_catalogue(
     session: SessionDep,
     q: SearchParam = None,
     type: TypeParam = None,
+    tag: TagParam = None,
     page: PageParam = catalogue.FIRST_PAGE,
     per_page: PerPageParam = catalogue.DEFAULT_PER_PAGE,
 ) -> HTMLResponse:
     """Show one page of the packages that match every given filter."""
-    result = catalogue.list_packages(session, q=q, type=type, page=page, per_page=per_page)
+    result = catalogue.list_packages(session, q=q, type=type, tag=tag, page=page, per_page=per_page)
 
     def link_with(**changes: str | int | None) -> str:
         """Link to this address with other values. None removes a value, and all others stay."""
@@ -60,6 +62,7 @@ def show_catalogue(
         "result": result,
         "q": q,
         "type": type,
+        "tag": tag,
         "tabs": TABS,
         "page": page,
         "last_page": math.ceil(result.total / per_page),

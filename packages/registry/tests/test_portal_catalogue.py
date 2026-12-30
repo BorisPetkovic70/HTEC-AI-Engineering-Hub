@@ -156,6 +156,7 @@ def test_empty_catalogue_has_no_link_to_the_first_page(client: TestClient) -> No
         ("q=" + "a" * 101, "q"),
         ("q=a%00b", "q"),
         ("type=banana", "type"),
+        ("tag=a%00b", "tag"),
     ],
 )
 def test_invalid_input_shows_error_page(client: TestClient, query: str, refused: str) -> None:
@@ -191,10 +192,10 @@ def test_search_form_keeps_everything_except_the_page(client: TestClient) -> Non
 def test_html_in_the_address_is_shown_as_text(client: TestClient) -> None:
     text = '"><script>alert(1)</script>'
 
-    page = client.get("/", params={"q": text, "other": text}).text
+    page = client.get("/", params={"q": text, "tag": text, "other": text}).text
 
     assert "<script>" not in page
-    assert search_form(page) == {"q": text, "other": text}
+    assert search_form(page) == {"q": text, "tag": text, "other": text}
 
 
 @pytest.mark.usefixtures("seed_packages")
@@ -265,3 +266,48 @@ def test_search_form_keeps_the_type(client: TestClient) -> None:
     page = client.get("/?type=skill").text
 
     assert search_form(page) == {"q": "", "type": "skill"}
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_tag_on_a_card_shows_the_packages_with_that_tag(client: TestClient) -> None:
+    address = link(client.get("/").text, "code-review")
+    assert address is not None
+
+    page = client.get(address).text
+
+    assert re.findall(r"@[a-z]+/[a-z-]+", page) == [
+        "@embedded/cpp-code-review",
+        "@platform/security-reviewer",
+    ]
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_tag_link_keeps_everything_except_the_page_number(client: TestClient) -> None:
+    page = client.get("/?q=git&type=skill&per_page=1&page=2").text
+
+    assert link(page, "git") == "?q=git&type=skill&per_page=1&tag=git"
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_tag_link_replaces_the_active_tag(client: TestClient) -> None:
+    page = client.get("/?tag=git").text
+
+    assert link(page, "documentation") == "?tag=documentation"
+
+
+def test_active_tag_can_be_removed(client: TestClient) -> None:
+    # Nothing matches here, which is when a visitor needs this link most.
+    page = client.get("/?q=git&tag=missing&page=2").text
+
+    assert "missing</span>" in page
+    assert link(page, "Remove tag") == "?q=git"
+
+
+def test_page_without_active_tag_has_nothing_to_remove(client: TestClient) -> None:
+    assert link(client.get("/").text, "Remove tag") is None
+
+
+def test_search_form_keeps_the_tag(client: TestClient) -> None:
+    page = client.get("/?tag=git").text
+
+    assert search_form(page) == {"q": "", "tag": "git"}

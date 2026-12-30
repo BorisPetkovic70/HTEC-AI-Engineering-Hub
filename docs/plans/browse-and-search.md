@@ -58,6 +58,10 @@ packages and about 1 s with 100,000. Every word adds time: with 10,000 packages,
 about 2 s. The 100 characters allow 50 words and searching needs no login, so before there are thousands of packages,
 consider a limit on the number of words. That changes the spec.
 
+**Later: several tags at once.** Clicking a second tag adds it instead of replacing the first (`?tag=cpp&tag=git`), and a
+package must have all of them. In its own PR, once packages have enough tags to make it useful. It changes the inputs and
+R5 of the spec. Links with one tag keep working.
+
 ## Decisions
 
 Chosen by the author on 2026-12-24:
@@ -340,7 +344,7 @@ One commit per box:
   other filters and goes back to page 1.
 - [x] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
   page 1.
-- [ ] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
+- [x] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
 - [ ] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
   doesn't use it.
 - [ ] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
