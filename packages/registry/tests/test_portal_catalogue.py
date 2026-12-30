@@ -1,5 +1,6 @@
 """The catalogue page (docs/specs/browse-packages.md)."""
 
+import json
 import re
 from collections.abc import Callable
 from html import unescape
@@ -50,7 +51,9 @@ def test_card_shows_content_of_the_package(client: TestClient, add_package: AddP
 
     page = client.get("/").text
 
-    for text in ("template", "1.2.0", "Describe a pull request", "documentation", "codex"):
+    # With its tag, because the word is also in the address of the "Templates" tab.
+    assert ">template</span>" in page
+    for text in ("1.2.0", "Describe a pull request", "documentation", "codex"):
         assert text in page
 
 
@@ -311,3 +314,42 @@ def test_search_form_keeps_the_tag(client: TestClient) -> None:
     page = client.get("/?tag=git").text
 
     assert search_form(page) == {"q": "", "tag": "git"}
+
+
+def test_scripts_of_the_page_can_be_loaded(client: TestClient) -> None:
+    addresses = re.findall(r'<script src="([^"]+)"', client.get("/").text)
+
+    assert addresses
+    for address in addresses:
+        response = client.get(address)
+        assert response.status_code == 200
+        assert "javascript" in response.headers["content-type"]
+
+
+@pytest.mark.usefixtures("seed_packages")
+def test_search_box_tabs_and_results_are_replaced_together(client: TestClient) -> None:
+    page = client.get("/").text
+
+    # Everything from the opening tag of the replaced part to the end of the page content.
+    before, replaced = page.split('<div id="catalogue"')
+    assert 'hx-boost="true" hx-target="#catalogue" hx-select="#catalogue"' in replaced
+    for part in ('role="search"', 'class="nav nav-tabs', "@ana/git-helpers"):
+        assert part not in before
+        assert part in replaced
+
+
+def test_loading_indicator_exists_outside_the_replaced_part(client: TestClient) -> None:
+    before, replaced = client.get("/").text.split('<div id="catalogue"')
+
+    assert 'hx-indicator="#loading"' in replaced
+    assert 'id="loading"' in before
+
+
+def test_htmx_shows_the_error_page_for_refused_input(client: TestClient) -> None:
+    # Without this rule, or with a typo in the JSON, htmx ignores our error page.
+    settings = re.search(r"name=\"htmx-config\" content='([^']*)'", client.get("/").text)
+
+    assert settings is not None
+    rules = {rule["code"]: rule for rule in json.loads(settings[1])["responseHandling"]}
+    assert rules["4.."]["swap"] is True
+    assert rules["4.."]["target"] == rules["4.."]["select"] == "main"

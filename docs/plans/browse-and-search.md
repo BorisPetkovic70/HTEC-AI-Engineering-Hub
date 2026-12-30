@@ -347,7 +347,7 @@ One commit per box:
 - [x] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
 - [x] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
   doesn't use it.
-- [ ] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
+- [x] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
   always sends the whole page and htmx takes its part, so there are no extra routes.
 
 **Tests:** AC7 for `type`, and AC15 to AC18, in the portal; every manifest type has a tab; search text containing HTML is
@@ -366,12 +366,16 @@ network in the browser's developer tools to see the loading indicator (AC20).
   tags, latest version, author, publish date and dependencies.
 - [ ] Dependencies link to their own detail pages.
 - [ ] 404 for an unknown package. 503 with a clear message if the database is down. The API returns JSON errors, the
-  portal returns pages.
+  portal returns pages. Let htmx show 5xx pages too: in `base.html` it shows only 4xx, because a 5xx answer has no page yet,
+  so a click does nothing.
+- [ ] A click also does nothing when the server can't be reached. There is no answer then, so `responseHandling` in
+  `base.html` can't help. Idea: on `htmx:sendError`, open the address normally, so the browser shows its own error.
 
 **Tests:** shows the latest version and not the pre-release; `@ana/git-helpers` and `@marko/git-helpers` aren't mixed up;
 an unknown package gives 404; an error response holds no SQL, path or stack trace.
 
-**Try it:** click every catalogue card, open an unknown package, then stop the database and reload.
+**Try it:** click every catalogue card, open an unknown package, then stop the database and reload. Also stop
+the app and click a tab.
 **Done when:** every card opens the right detail page.
 **Commits:** list them here before starting the PR.
 
