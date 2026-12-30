@@ -4,6 +4,7 @@ from htec_ai_manifest.model import (
     SUPPORTED_SCHEMA_VERSIONS,
     Dependency,
     Manifest,
+    PackageName,
     PackageType,
     Target,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "Dependency",
     "Manifest",
     "ManifestError",
+    "PackageName",
     "PackageType",
     "Target",
     "parse_manifest",

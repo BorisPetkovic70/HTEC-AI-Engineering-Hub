@@ -1,16 +1,20 @@
 """Find packages in the registry."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from htec_ai_manifest import PackageType
-from htec_ai_registry.models import Group, Package, Version
+from htec_ai_manifest import PackageName, PackageType
+from htec_ai_registry.models import Dependency, Group, Package, User, Version
 
 # Used when a visitor or CLI doesn't choose. The API and the portal must use the same values.
 FIRST_PAGE = 1
 DEFAULT_PER_PAGE = 20
+
+_PACKAGE_NAME = TypeAdapter(PackageName)  # checks a full name with the manifest's rules
 
 
 @dataclass(frozen=True)
@@ -89,3 +93,99 @@ def list_packages(
         for row in rows
     ]
     return PackagePage(items=items, total=total)
+
+
+@dataclass(frozen=True)
+class Author:
+    """Who published a version. The email address is left out, because it's never shown."""
+
+    handle: str
+    display_name: str
+
+
+@dataclass(frozen=True)
+class PackageDependency:
+    """A package that another one needs, and which versions of it work."""
+
+    name: str  # with namespace
+    range: str
+    has_page: bool  # False if it has only pre-releases, because then it can't be viewed
+
+
+@dataclass(frozen=True)
+class PackageDetail:
+    """One package in detail. The content is that of its latest version."""
+
+    name: str  # with namespace
+    type: str
+    description: str
+    tags: list[str]
+    targets: list[str]
+    latest_version: str
+    published_at: datetime
+    author: Author
+    dependencies: list[PackageDependency]
+
+
+def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail | None:
+    """Return a package, or None if it can't be viewed. The namespace includes its `@`."""
+    full_name = f"{namespace}/{name}"
+    try:
+        # Also refuses null characters, which would be an error in PostgreSQL.
+        _PACKAGE_NAME.validate_python(full_name)
+    except ValidationError:
+        return None
+    row = session.execute(
+        select(
+            Package.type,
+            Version.id.label("version_id"),
+            Version.description,
+            Version.tags,
+            Version.targets,
+            Version.version,
+            Version.published_at,
+            User.handle,
+            User.display_name,
+        )
+        .join(Group, Package.group_id == Group.id)
+        # Leaves out a package without a latest version, as in the list.
+        .join(Version, Package.latest_version_id == Version.id)
+        .join(User, Version.author_id == User.id)
+        .where(Group.name == namespace.removeprefix("@"), Package.name == name)
+    ).one_or_none()
+    if row is None:
+        return None
+    return PackageDetail(
+        name=full_name,
+        type=row.type,
+        description=row.description,
+        tags=row.tags,
+        targets=row.targets,
+        latest_version=row.version,
+        published_at=row.published_at,
+        author=Author(handle=row.handle, display_name=row.display_name),
+        dependencies=_list_dependencies(session, row.version_id),
+    )
+
+
+def _list_dependencies(session: Session, version_id: int) -> list[PackageDependency]:
+    rows = session.execute(
+        select(
+            Group.name.label("namespace"),
+            Package.name,
+            Package.latest_version_id,
+            Dependency.range,
+        )
+        .join(Package, Dependency.package_id == Package.id)
+        .join(Group, Package.group_id == Group.id)
+        .where(Dependency.version_id == version_id)
+        .order_by(Package.name, Group.name)
+    )
+    return [
+        PackageDependency(
+            name=f"@{row.namespace}/{row.name}",
+            range=row.range,
+            has_page=row.latest_version_id is not None,
+        )
+        for row in rows
+    ]
