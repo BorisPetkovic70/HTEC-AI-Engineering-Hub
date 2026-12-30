@@ -371,11 +371,16 @@ def test_loading_indicator_exists_outside_the_replaced_part(client: TestClient) 
     assert 'id="loading"' in before
 
 
-def test_htmx_shows_the_error_page_for_refused_input(client: TestClient) -> None:
-    # Without this rule, or with a typo in the JSON, htmx ignores our error page.
+@pytest.mark.parametrize(("status", "shown"), [("422", True), ("503", True), ("500", False)])
+def test_htmx_shows_only_our_own_error_pages(client: TestClient, status: str, shown: bool) -> None:
     settings = re.search(r"name=\"htmx-config\" content='([^']*)'", client.get("/").text)
-
     assert settings is not None
-    rules = {rule["code"]: rule for rule in json.loads(settings[1])["responseHandling"]}
-    assert rules["4.."]["swap"] is True
-    assert rules["4.."]["target"] == rules["4.."]["select"] == "main"
+
+    # Like htmx, take the first rule that matches.
+    rules = json.loads(settings[1])["responseHandling"]
+    rule = next(rule for rule in rules if re.search(rule["code"], status))
+
+    # A 500 has no page of ours, so showing it would leave the visitor with an empty page.
+    assert rule["swap"] is shown
+    if shown:
+        assert rule["target"] == rule["select"] == "main"

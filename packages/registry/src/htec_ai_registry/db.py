@@ -28,4 +28,5 @@ class Base(DeclarativeBase):
 def make_engine(database_url: str) -> Engine:
     """Create the engine, which opens connections when they are needed."""
     # pre_ping replaces connections that died, for example after a database restart.
-    return create_engine(database_url, pool_pre_ping=True)
+    # Without a timeout in seconds, visitors would wait minutes for a database that doesn't answer.
+    return create_engine(database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5})

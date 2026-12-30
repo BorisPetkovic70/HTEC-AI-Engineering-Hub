@@ -6,7 +6,8 @@
   <title>{% block title %}{% endblock %} - HTEC AI Engineering Hub</title>
   <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="/static/portal.css">
-  {# Back loads the page normally, so it can't show an old copy. A refused input (4xx) shows our error page. #}
+  {# Back loads the page normally, so it can't show an old copy. A refused input (4xx) and a stopped
+     database (503) show our error page. Other 5xx answers have no page of ours, so htmx would empty the content. #}
   <meta name="htmx-config" content='{
     "historyCacheSize": 0,
     "refreshOnHistoryMiss": true,
@@ -14,6 +15,7 @@
     "responseHandling": [
       {"code": "[23]..", "swap": true},
       {"code": "4..", "swap": true, "error": true, "target": "main", "select": "main", "swapOverride": "outerHTML"},
+      {"code": "503", "swap": true, "error": true, "target": "main", "select": "main", "swapOverride": "outerHTML"},
       {"code": "...", "swap": false, "error": true}
     ]
   }'>

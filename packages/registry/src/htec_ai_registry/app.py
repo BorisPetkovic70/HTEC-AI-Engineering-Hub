@@ -1,5 +1,6 @@
 """FastAPI application factory."""
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -9,13 +10,17 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
 from htec_ai_registry.db import make_engine
 from htec_ai_registry.portal import pages
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -53,6 +58,14 @@ def create_app() -> FastAPI:
         if _is_api(request):
             return await http_exception_handler(request, error)
         return pages.show_not_found(request)
+
+    @app.exception_handler(OperationalError)
+    async def database_down(request: Request, error: OperationalError) -> Response:
+        """Say that the database can't be reached. The reason is only for our own log."""
+        logger.error("The database can't be reached: %s", error.orig)
+        if _is_api(request):
+            return JSONResponse({"detail": "Registry not available, try again later"}, 503)
+        return pages.show_unavailable(request)
 
     @app.get("/health")
     def health() -> dict[str, str]:

@@ -30,8 +30,8 @@ in the PR.
 | 5b | `feat/search-packages-api` | Search and filters in the API | merged | #12 |
 | 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | merged | #13 |
 | 6a | `feat/package-detail-api` | Package detail in the API | merged | #14 |
-| 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | in progress | |
-| 6c | `feat/database-down-page` | Answers when the database or server is down | todo | |
+| 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | merged | #15 |
+| 6c | `feat/database-down-page` | Answers when the database or server is down | in progress | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
 Status is `todo`, `in progress` or `merged`. A PR can't record its own merge, so the next PR sets it to `merged`.
@@ -434,7 +434,7 @@ address with JSON.
 
 One commit per box:
 
-- [ ] `feat(registry): Answer 503 without a database`: "try again later" as JSON in the API and as a page in the portal. The
+- [x] `feat(registry): Answer 503 without a database`: "try again later" as JSON in the API and as a page in the portal. The
   real error goes only to the server log. Stop waiting for a connection after 5 seconds, and let htmx show the 503 page.
 - [ ] `feat(registry): Handle an unreachable server`: a click does nothing when the server can't be reached. There is no
   answer then, so `responseHandling` in `base.html` can't help. A small `portal.js` opens the address normally on
@@ -444,7 +444,7 @@ One commit per box:
 503; `portal.js` can be loaded.
 
 **Try it:** `docker compose stop`, then reload a page and click a tab. Start the database again: the app recovers without a
-restart. Then stop the app and click a tab. Also try `docker compose pause`: the 503 comes after about 5 seconds.
+restart. Then stop the app and click a tab.
 **Done when:** a stopped database gives a readable error page, and no click does nothing when the server is gone.
 
 ### PR 7: README on the detail page (`feat/render-readme`)
@@ -484,7 +484,8 @@ and code blocks do; a README over the limit and a missing archive both show the 
   `embedded/cpp-code-review` would be found instead of giving 404. Check the whole name first. This also stops null
   characters, which PostgreSQL refuses with an error.
 - **A database that hangs (PR 6c):** a stopped database refuses at once, but `psycopg` waits up to 130 seconds for one that
-  doesn't answer. Set `connect_timeout`.
+  doesn't answer. Set `connect_timeout`. It covers only new connections: if the database freezes while the app has an open
+  one, requests still hang (tried with `docker pause` on 2026-12-30). The spec asks only for a stopped database.
 - **htmx loading indicator:** htmx itself adds the CSS that hides the indicator, so without JavaScript it would always be
   visible. Use our own CSS.
 - **htmx and the detail page (PR 6b):** links from the cards need `hx-boost="false"`. Otherwise htmx looks for the catalogue

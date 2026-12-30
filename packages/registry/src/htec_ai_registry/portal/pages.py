@@ -101,3 +101,9 @@ def show_not_found(request: Request) -> HTMLResponse:
     """Show that there is nothing at this address."""
     context = {"title": "Page not found", "message": "There is nothing at this address."}
     return templates.TemplateResponse(request, "error.html", context, status_code=404)
+
+
+def show_unavailable(request: Request) -> HTMLResponse:
+    """Show that the registry doesn't work at the moment."""
+    context = {"title": "The registry isn't available", "message": "Please try again later."}
+    return templates.TemplateResponse(request, "error.html", context, status_code=503)
