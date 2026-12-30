@@ -415,7 +415,7 @@ One commit per box:
   links, every name is on the page twice, which breaks 11 tests.
 - [x] `feat(registry): Add page for unknown addresses`: every 404 in the portal gives the error page with a link to the
   catalogue. The API keeps its JSON errors.
-- [ ] `feat(registry): Add package detail page`: `/packages/{namespace}/{name}` with description, type, targets, tags,
+- [x] `feat(registry): Add package detail page`: `/packages/{namespace}/{name}` with description, type, targets, tags,
   latest version, author and publish date (in UTC). Tags link to the catalogue.
 - [ ] `feat(registry): Show package dependencies`: each with its range and a link to its page. No link if it has only
   pre-releases.
