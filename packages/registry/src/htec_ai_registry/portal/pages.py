@@ -80,3 +80,9 @@ def show_invalid_input(request: Request, error: RequestValidationError) -> HTMLR
         "message": f"It contains a value that isn't allowed for: {names}.",
     }
     return templates.TemplateResponse(request, "error.html", context, status_code=422)
+
+
+def show_not_found(request: Request) -> HTMLResponse:
+    """Show that there is nothing at this address."""
+    context = {"title": "Page not found", "message": "There is nothing at this address."}
+    return templates.TemplateResponse(request, "error.html", context, status_code=404)

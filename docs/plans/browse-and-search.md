@@ -413,7 +413,7 @@ One commit per box:
 
 - [x] `test(registry): Read card names in one place`: a test helper that reads only the title of each card. Once cards have
   links, every name is on the page twice, which breaks 11 tests.
-- [ ] `feat(registry): Add page for unknown addresses`: every 404 in the portal gives the error page with a link to the
+- [x] `feat(registry): Add page for unknown addresses`: every 404 in the portal gives the error page with a link to the
   catalogue. The API keeps its JSON errors.
 - [ ] `feat(registry): Add package detail page`: `/packages/{namespace}/{name}` with description, type, targets, tags,
   latest version, author and publish date (in UTC). Tags link to the catalogue.

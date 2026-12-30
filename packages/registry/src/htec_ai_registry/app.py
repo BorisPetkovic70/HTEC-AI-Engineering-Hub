@@ -4,9 +4,13 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
@@ -24,6 +28,11 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     engine.dispose()
 
 
+def _is_api(request: Request) -> bool:
+    """Whether to answer with JSON for a program, and not with a page for a person."""
+    return request.url.path.startswith("/api/")
+
+
 def create_app() -> FastAPI:
     """Build the registry application."""
     app = FastAPI(title="HTEC AI Engineering Hub registry", lifespan=_lifespan)
@@ -34,9 +43,16 @@ def create_app() -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def refuse_input(request: Request, error: RequestValidationError) -> Response:
         """Answer invalid input with JSON in the API, and with a page in the portal."""
-        if request.url.path.startswith("/api/"):
+        if _is_api(request):
             return await request_validation_exception_handler(request, error)
         return pages.show_invalid_input(request, error)
+
+    @app.exception_handler(404)
+    async def not_found(request: Request, error: HTTPException) -> Response:
+        """Answer an unknown address or package, also when no route matches."""
+        if _is_api(request):
+            return await http_exception_handler(request, error)
+        return pages.show_not_found(request)
 
     @app.get("/health")
     def health() -> dict[str, str]:

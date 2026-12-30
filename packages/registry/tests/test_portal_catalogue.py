@@ -176,6 +176,15 @@ def test_invalid_input_shows_error_page(client: TestClient, query: str, refused:
     assert link(response.text, "Go to all packages") == "/"
 
 
+def test_unknown_address_shows_error_page(client: TestClient) -> None:
+    response = client.get("/missing")
+
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Page not found" in response.text
+    assert link(response.text, "Go to all packages") == "/"
+
+
 @pytest.mark.usefixtures("seed_packages")
 def test_search_shows_only_matches(client: TestClient) -> None:
     page = client.get("/?q=cpp+review").text
