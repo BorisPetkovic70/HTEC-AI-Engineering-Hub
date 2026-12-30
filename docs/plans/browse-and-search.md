@@ -345,7 +345,7 @@ One commit per box:
 - [x] `feat(registry): Add package type tabs`: All and the six types. A tab keeps the other filters and goes back to
   page 1.
 - [x] `feat(registry): Add tag links`: a tag on a card filters by it, and the active tag can be removed.
-- [ ] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
+- [x] `chore(registry): Add htmx`: in `static/vendor/`, with its version and licence noted. Moved here from PR 4, which
   doesn't use it.
 - [ ] `feat(registry): Update results without reload`: htmx attributes and settings, and the loading indicator. The server
   always sends the whole page and htmx takes its part, so there are no extra routes.
