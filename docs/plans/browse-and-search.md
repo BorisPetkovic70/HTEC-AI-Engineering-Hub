@@ -417,7 +417,7 @@ One commit per box:
   catalogue. The API keeps its JSON errors.
 - [x] `feat(registry): Add package detail page`: `/packages/{namespace}/{name}` with description, type, targets, tags,
   latest version, author and publish date (in UTC). Tags link to the catalogue.
-- [ ] `feat(registry): Show package dependencies`: each with its range and a link to its page. No link if it has only
+- [x] `feat(registry): Show package dependencies`: each with its range and a link to its page. No link if it has only
   pre-releases.
 - [ ] `feat(registry): Link cards to the detail page`: with `hx-boost="false"`, see "Known traps".
 

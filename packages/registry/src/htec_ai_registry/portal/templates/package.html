@@ -24,5 +24,19 @@
     {% endfor %}
   </dd>
   {% endif %}
+  {% if package.dependencies %}
+  <dt>Needs</dt>
+  {% for needed in package.dependencies %}
+  <dd>
+    {# Without a stable version it has no page, so a link would lead to a 404. #}
+    {% if needed.has_page %}
+    <a class="text-break" href="/packages/{{ needed.name }}">{{ needed.name }}</a>
+    {% else %}
+    <span class="text-break">{{ needed.name }}</span>
+    {% endif %}
+    <code>{{ needed.range }}</code>
+  </dd>
+  {% endfor %}
+  {% endif %}
 </dl>
 {% endblock %}
