@@ -28,8 +28,10 @@ in the PR.
 | 4b | `feat/list-packages-portal` | Catalogue list in the portal | merged | #10 |
 | 5a | `feat/more-seed-packages` | The other seven seed packages | merged | #11 |
 | 5b | `feat/search-packages-api` | Search and filters in the API | merged | #12 |
-| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | in progress | |
-| 6 | `feat/package-detail` | Detail, API and page, error pages | todo | |
+| 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | merged | #13 |
+| 6a | `feat/package-detail-api` | Package detail in the API | in progress | |
+| 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | todo | |
+| 6c | `feat/database-down-page` | Answers when the database or server is down | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
 Status is `todo`, `in progress` or `merged`. A PR can't record its own merge, so the next PR sets it to `merged`.
@@ -57,6 +59,9 @@ Measured on 2026-12-29 with made-up packages, for the total and one page: search
 packages and about 1 s with 100,000. Every word adds time: with 10,000 packages, 3 words take about 140 ms and 50 words
 about 2 s. The 100 characters allow 50 words and searching needs no login, so before there are thousands of packages,
 consider a limit on the number of words. That changes the spec.
+
+**Later: a page for unexpected errors.** A bug in our code gives a plain "Internal Server Error" (status 500) without
+details, and with htmx a click then does nothing. The specs don't cover this case.
 
 **Later: several tags at once.** Clicking a second tag adds it instead of replacing the first (`?tag=cpp&tag=git`), and a
 package must have all of them. In its own PR, once packages have enough tags to make it useful. It changes the inputs and
@@ -147,6 +152,24 @@ List response:
   "per_page": 20
 }
 ```
+
+Detail response, with the fields of a list item and three more (names approved on 2026-12-30):
+
+```json
+{
+  "name": "@embedded/cpp-code-review",
+  "type": "skill",
+  "description": "C++ code review workflow",
+  "tags": ["cpp", "code-review"],
+  "targets": ["claude", "codex"],
+  "latest_version": "1.10.0",
+  "published_at": "2026-12-30T09:03:57Z",
+  "author": {"handle": "marko", "display_name": "Marko"},
+  "dependencies": [{"name": "@embedded/cpp-coding-guidelines", "range": ">=1.0.0, <2.0.0"}]
+}
+```
+
+It's `range` and not `version` as in the manifest, because `version` would look like one exact version.
 
 The seed packages are listed in [`docs/specs/browse-packages.md`](../specs/browse-packages.md). Load a package after the
 ones it depends on, because a dependency must already exist.
@@ -357,27 +380,72 @@ shown as text; the page and the API show the same packages for the same filters.
 network in the browser's developer tools to see the loading indicator (AC20).
 **Done when:** every seeded package can be found by name and by tag in the browser.
 
-### PR 6: package detail and error pages (`feat/package-detail`)
+### PR 6a: package detail in the API (`feat/package-detail-api`)
+
+PR 6 was split, because together the parts would be far over 400 lines.
+
+**Read first:** `docs/specs/view-package.md`, ADR-0006.
+
+One commit per box:
+
+- [x] `docs: Split package detail into three PRs`: this plan, and the "Next task" line in `CLAUDE.md`.
+- [ ] `feat(registry): Find a package by name`: `get_package` in the catalogue service, with the latest version and its
+  author. It gives `None` for an unknown package, one with only pre-releases, or a name that breaks the naming rules. Export
+  the manifest's `PackageName` rule and use it for that check.
+- [ ] `feat(registry): Read package dependencies`: one more query, in a fixed order. It marks dependencies that have only
+  pre-releases, because they have no page to link to.
+- [ ] `feat(registry): Add package detail endpoint`: `GET /api/v1/packages/{namespace}/{name}`, and 404 in JSON. The mark
+  for pre-releases stays out of the response: adding a field later is safe, removing one isn't.
+
+**Tests first (service):** AC2 to AC4 and AC7: shows the latest version and not the pre-release; `@ana/git-helpers` and
+`@marko/git-helpers` aren't mixed up; dependencies with their ranges; each kind of bad name gives `None`.
+**Tests after (endpoint):** the exact response fields; AC5, no email address; 404 for an unknown package and for a null
+character.
+
+**Try it:** `curl http://localhost:8001/api/v1/packages/@embedded/cpp-code-review`, then the same without the `@`.
+**Done when:** the API returns the details of every seeded package.
+
+### PR 6b: package detail in the portal (`feat/package-detail-portal`)
 
 **Read first:** `docs/specs/view-package.md`.
 
-- [ ] `get_package` in the catalogue service.
-- [ ] `GET /api/v1/packages/{namespace}/{name}` and the page `/packages/{namespace}/{name}`: description, type, targets,
-  tags, latest version, author, publish date and dependencies.
-- [ ] Dependencies link to their own detail pages.
-- [ ] 404 for an unknown package. 503 with a clear message if the database is down. The API returns JSON errors, the
-  portal returns pages. Let htmx show 5xx pages too: in `base.html` it shows only 4xx, because a 5xx answer has no page yet,
-  so a click does nothing.
-- [ ] A click also does nothing when the server can't be reached. There is no answer then, so `responseHandling` in
-  `base.html` can't help. Idea: on `htmx:sendError`, open the address normally, so the browser shows its own error.
+One commit per box:
 
-**Tests:** shows the latest version and not the pre-release; `@ana/git-helpers` and `@marko/git-helpers` aren't mixed up;
-an unknown package gives 404; an error response holds no SQL, path or stack trace.
+- [ ] `test(registry): Read card names in one place`: a test helper that reads only the title of each card. Once cards have
+  links, every name is on the page twice, which breaks 11 tests.
+- [ ] `feat(registry): Add page for unknown addresses`: every 404 in the portal gives the error page with a link to the
+  catalogue. The API keeps its JSON errors.
+- [ ] `feat(registry): Add package detail page`: `/packages/{namespace}/{name}` with description, type, targets, tags,
+  latest version, author and publish date (in UTC). Tags link to the catalogue.
+- [ ] `feat(registry): Show package dependencies`: each with its range and a link to its page. No link if it has only
+  pre-releases.
+- [ ] `feat(registry): Link cards to the detail page`: with `hx-boost="false"`, see "Known traps".
 
-**Try it:** click every catalogue card, open an unknown package, then stop the database and reload. Also stop
-the app and click a tab.
+**Tests:** AC1 to AC7 in the portal; a description containing HTML is shown as text; the API still answers an unknown
+address with JSON.
+
+**Try it:** click every catalogue card and the dependency of `@embedded/cpp-code-review`, then open
+`/packages/@embedded/missing`.
 **Done when:** every card opens the right detail page.
-**Commits:** list them here before starting the PR.
+
+### PR 6c: database or server down (`feat/database-down-page`)
+
+**Read first:** "Error cases" and AC8 in `docs/specs/view-package.md`.
+
+One commit per box:
+
+- [ ] `feat(registry): Answer 503 without a database`: "try again later" as JSON in the API and as a page in the portal. The
+  real error goes only to the server log. Stop waiting for a connection after 5 seconds, and let htmx show the 503 page.
+- [ ] `feat(registry): Handle an unreachable server`: a click does nothing when the server can't be reached. There is no
+  answer then, so `responseHandling` in `base.html` can't help. A small `portal.js` opens the address normally on
+  `htmx:sendError`, so the browser shows its own error.
+
+**Tests:** AC8 for all four addresses, with no SQL, path, user name or password in the answer; `base.html` has the rule for
+503; `portal.js` can be loaded.
+
+**Try it:** `docker compose stop`, then reload a page and click a tab. Start the database again: the app recovers without a
+restart. Then stop the app and click a tab. Also try `docker compose pause`: the 503 comes after about 5 seconds.
+**Done when:** a stopped database gives a readable error page, and no click does nothing when the server is gone.
 
 ### PR 7: README on the detail page (`feat/render-readme`)
 
@@ -410,9 +478,16 @@ and code blocks do; a README over the limit and a missing archive both show the 
   value has become `None`. Put the limit on the inner `str`.
 - **htmx and error pages:** by default htmx ignores a response with status 4xx or 5xx, so the visitor sees nothing happen.
   Its `responseHandling` setting must show our error page.
+- **htmx and 5xx answers (PR 6c):** add a rule for `503` only, not `5..`. An unexpected 500 has no page of ours, so htmx
+  would find no `main` in it and empty the page. Tried in Chrome on 2026-12-30.
+- **Namespace without `@` (PR 6a):** `removeprefix("@")` also accepts a namespace that has none, so
+  `embedded/cpp-code-review` would be found instead of giving 404. Check the whole name first. This also stops null
+  characters, which PostgreSQL refuses with an error.
+- **A database that hangs (PR 6c):** a stopped database refuses at once, but `psycopg` waits up to 130 seconds for one that
+  doesn't answer. Set `connect_timeout`.
 - **htmx loading indicator:** htmx itself adds the CSS that hides the indicator, so without JavaScript it would always be
   visible. Use our own CSS.
-- **htmx and the detail page (PR 6):** links from the cards need `hx-boost="false"`. Otherwise htmx looks for the catalogue
+- **htmx and the detail page (PR 6b):** links from the cards need `hx-boost="false"`. Otherwise htmx looks for the catalogue
   on the detail page, where it doesn't exist.
 - **Ports:** 5432 and 8000 are often taken by other local projects, so we use 5433 for the database and 8001 for the app.
 - **`make check-hosts` and Bootstrap:** the licence comment in Bootstrap's CSS contains a git host, so CI fails unless
