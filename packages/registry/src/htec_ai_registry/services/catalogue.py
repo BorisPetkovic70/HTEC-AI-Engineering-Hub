@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from htec_ai_manifest import PackageName, PackageType
-from htec_ai_registry.models import Group, Package, User, Version
+from htec_ai_registry.models import Dependency, Group, Package, User, Version
 
 # Used when a visitor or CLI doesn't choose. The API and the portal must use the same values.
 FIRST_PAGE = 1
@@ -104,6 +104,15 @@ class Author:
 
 
 @dataclass(frozen=True)
+class PackageDependency:
+    """A package that another one needs, and which versions of it work."""
+
+    name: str  # with namespace
+    range: str
+    has_page: bool  # False if it has only pre-releases, because then it can't be viewed
+
+
+@dataclass(frozen=True)
 class PackageDetail:
     """One package in detail. The content is that of its latest version."""
 
@@ -115,6 +124,7 @@ class PackageDetail:
     latest_version: str
     published_at: datetime
     author: Author
+    dependencies: list[PackageDependency]
 
 
 def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail | None:
@@ -128,6 +138,7 @@ def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail
     row = session.execute(
         select(
             Package.type,
+            Version.id.label("version_id"),
             Version.description,
             Version.tags,
             Version.targets,
@@ -153,4 +164,28 @@ def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail
         latest_version=row.version,
         published_at=row.published_at,
         author=Author(handle=row.handle, display_name=row.display_name),
+        dependencies=_list_dependencies(session, row.version_id),
     )
+
+
+def _list_dependencies(session: Session, version_id: int) -> list[PackageDependency]:
+    rows = session.execute(
+        select(
+            Group.name.label("namespace"),
+            Package.name,
+            Package.latest_version_id,
+            Dependency.range,
+        )
+        .join(Package, Dependency.package_id == Package.id)
+        .join(Group, Package.group_id == Group.id)
+        .where(Dependency.version_id == version_id)
+        .order_by(Package.name, Group.name)
+    )
+    return [
+        PackageDependency(
+            name=f"@{row.namespace}/{row.name}",
+            range=row.range,
+            has_page=row.latest_version_id is not None,
+        )
+        for row in rows
+    ]

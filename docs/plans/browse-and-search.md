@@ -392,7 +392,7 @@ One commit per box:
 - [x] `feat(registry): Find a package by name`: `get_package` in the catalogue service, with the latest version and its
   author. It gives `None` for an unknown package, one with only pre-releases, or a name that breaks the naming rules. Export
   the manifest's `PackageName` rule and use it for that check.
-- [ ] `feat(registry): Read package dependencies`: one more query, in a fixed order. It marks dependencies that have only
+- [x] `feat(registry): Read package dependencies`: one more query, in a fixed order. It marks dependencies that have only
   pre-releases, because they have no page to link to.
 - [ ] `feat(registry): Add package detail endpoint`: `GET /api/v1/packages/{namespace}/{name}`, and 404 in JSON. The mark
   for pre-releases stays out of the response: adding a field later is safe, removing one isn't.
