@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as NoFreeConnectionError
 from starlette.exceptions import HTTPException
 
 from htec_ai_registry.api import packages
@@ -60,9 +61,18 @@ def create_app() -> FastAPI:
         return pages.show_not_found(request)
 
     @app.exception_handler(OperationalError)
-    async def database_down(request: Request, error: OperationalError) -> Response:
-        """Say that the database can't be reached. The reason is only for our own log."""
-        logger.error("The database can't be reached: %s", error.orig)
+    @app.exception_handler(NoFreeConnectionError)
+    async def database_problem(
+        request: Request, error: OperationalError | NoFreeConnectionError
+    ) -> Response:
+        """Ask to try again later: the database is down, too busy, or its disk is full, for example.
+
+        The reason is only for our own log.
+        """
+        # The original error leaves out the SQL and its values, which can hold a visitor's search.
+        reason = error.orig if isinstance(error, OperationalError) else error
+        kind = type(reason).__name__
+        logger.error("Database error on %s: %s: %s", request.url.path, kind, reason)
         if _is_api(request):
             return JSONResponse({"detail": "Registry not available, try again later"}, 503)
         return pages.show_unavailable(request)
