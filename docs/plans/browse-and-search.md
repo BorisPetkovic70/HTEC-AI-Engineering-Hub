@@ -436,7 +436,7 @@ One commit per box:
 
 - [x] `feat(registry): Answer 503 without a database`: "try again later" as JSON in the API and as a page in the portal. The
   real error goes only to the server log. Stop waiting for a connection after 5 seconds, and let htmx show the 503 page.
-- [ ] `feat(registry): Handle an unreachable server`: a click does nothing when the server can't be reached. There is no
+- [x] `feat(registry): Handle an unreachable server`: a click does nothing when the server can't be reached. There is no
   answer then, so `responseHandling` in `base.html` can't help. A small `portal.js` opens the address normally on
   `htmx:sendError`, so the browser shows its own error.
 

@@ -345,7 +345,7 @@ def test_search_form_keeps_the_tag(client: TestClient) -> None:
 def test_scripts_of_the_page_can_be_loaded(client: TestClient) -> None:
     addresses = re.findall(r'<script src="([^"]+)"', client.get("/").text)
 
-    assert addresses
+    assert addresses == ["/static/vendor/htmx/htmx.min.js", "/static/portal.js"]
     for address in addresses:
         response = client.get(address)
         assert response.status_code == 200
