@@ -1,4 +1,6 @@
-"""The package list in the API (docs/specs/browse-packages.md)."""
+"""Package routes of the API (docs/specs/browse-packages.md and view-package.md)."""
+
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -101,3 +103,45 @@ def test_empty_value_counts_as_not_given(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert (body["total"], body["page"], body["per_page"]) == (10, 1, 20)
+
+
+def test_detail_has_the_fields_that_clis_read(client: TestClient) -> None:
+    response = client.get(f"{URL}/@embedded/cpp-code-review")
+
+    assert response.status_code == 200
+    body = response.json()
+    # The time differs on every run. An offset is needed to know which moment it means.
+    assert datetime.fromisoformat(body.pop("published_at")).tzinfo is not None
+    # A renamed or removed field breaks installed CLIs and needs /api/v2 (ADR-0006).
+    # Comparing the whole body also shows that the author's email address isn't in it.
+    assert body == {
+        "name": "@embedded/cpp-code-review",
+        "type": "skill",
+        "description": "C++ code review workflow",
+        "tags": ["cpp", "code-review"],
+        "targets": ["claude", "codex"],
+        "latest_version": "1.10.0",
+        "author": {"handle": "marko", "display_name": "Marko"},
+        "dependencies": [{"name": "@embedded/cpp-coding-guidelines", "range": ">=1.0.0, <2.0.0"}],
+    }
+
+
+def test_every_listed_package_has_details(client: TestClient) -> None:
+    items = client.get(URL).json()["items"]
+
+    details = [client.get(f"{URL}/{item['name']}").json() for item in items]
+
+    assert len(items) == 10
+    # A detail has the fields of a list item and more, with the same values.
+    assert [{field: detail[field] for field in items[0]} for detail in details] == items
+
+
+@pytest.mark.parametrize(
+    "path", ["@embedded/missing", "embedded/cpp-code-review", "@embedded/cpp%00code"]
+)
+def test_unknown_package_gives_404(client: TestClient, path: str) -> None:
+    # The rules for names are tested in test_package_detail.py.
+    response = client.get(f"{URL}/{path}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Package not found"}

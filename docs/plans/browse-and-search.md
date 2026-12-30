@@ -394,7 +394,7 @@ One commit per box:
   the manifest's `PackageName` rule and use it for that check.
 - [x] `feat(registry): Read package dependencies`: one more query, in a fixed order. It marks dependencies that have only
   pre-releases, because they have no page to link to.
-- [ ] `feat(registry): Add package detail endpoint`: `GET /api/v1/packages/{namespace}/{name}`, and 404 in JSON. The mark
+- [x] `feat(registry): Add package detail endpoint`: `GET /api/v1/packages/{namespace}/{name}`, and 404 in JSON. The mark
   for pre-releases stays out of the response: adding a field later is safe, removing one isn't.
 
 **Tests first (service):** AC2 to AC4 and AC7: shows the latest version and not the pre-release; `@ana/git-helpers` and
