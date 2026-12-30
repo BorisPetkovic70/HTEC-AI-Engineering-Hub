@@ -1,9 +1,10 @@
 """Page routes of the portal."""
 
 import math
+from datetime import UTC
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
@@ -71,6 +72,20 @@ def show_catalogue(
     return templates.TemplateResponse(request, "catalogue.html", context)
 
 
+@router.get("/packages/{namespace}/{name}")
+def show_package(request: Request, session: SessionDep, namespace: str, name: str) -> HTMLResponse:
+    """Show the latest stable version of one package. The namespace includes its `@`."""
+    package = catalogue.get_package(session, namespace=namespace, name=name)
+    if package is None:
+        raise HTTPException(404)
+    context = {
+        "package": package,
+        # The database can use any time zone, so choose one for the date.
+        "published_on": package.published_at.astimezone(UTC).date(),
+    }
+    return templates.TemplateResponse(request, "package.html", context)
+
+
 def show_invalid_input(request: Request, error: RequestValidationError) -> HTMLResponse:
     """Show which inputs in the address were refused."""
     # The last part of `loc` is the name of the input, e.g. ("query", "page").
@@ -80,3 +95,9 @@ def show_invalid_input(request: Request, error: RequestValidationError) -> HTMLR
         "message": f"It contains a value that isn't allowed for: {names}.",
     }
     return templates.TemplateResponse(request, "error.html", context, status_code=422)
+
+
+def show_not_found(request: Request) -> HTMLResponse:
+    """Show that there is nothing at this address."""
+    context = {"title": "Page not found", "message": "There is nothing at this address."}
+    return templates.TemplateResponse(request, "error.html", context, status_code=404)

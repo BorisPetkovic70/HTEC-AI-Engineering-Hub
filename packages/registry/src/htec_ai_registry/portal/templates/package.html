@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ package.name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 text-break">{{ package.name }}</h1>
+<p>
+  <span class="badge text-bg-primary">{{ package.type }}</span>
+  <span class="text-body-secondary">{{ package.latest_version }}</span>
+</p>
+<p class="text-break">{{ package.description }}</p>
+<dl>
+  <dt>For</dt>
+  <dd>{{ package.targets | join(", ") }}</dd>
+  <dt>Author</dt>
+  <dd>{{ package.author.display_name }} ({{ package.author.handle }})</dd>
+  <dt>Published</dt>
+  <dd>{{ published_on }}</dd>
+  {% if package.tags %}
+  <dt>Tags</dt>
+  <dd>
+    {% for name in package.tags %}
+    <a class="badge text-bg-light border text-decoration-none" href="/?tag={{ name | urlencode }}">{{ name }}</a>
+    {% endfor %}
+  </dd>
+  {% endif %}
+  {% if package.dependencies %}
+  <dt>Needs</dt>
+  {% for needed in package.dependencies %}
+  <dd>
+    {# Without a stable version it has no page, so a link would lead to a 404. #}
+    {% if needed.has_page %}
+    <a class="text-break" href="/packages/{{ needed.name }}">{{ needed.name }}</a>
+    {% else %}
+    <span class="text-break">{{ needed.name }}</span>
+    {% endif %}
+    <code>{{ needed.range }}</code>
+  </dd>
+  {% endfor %}
+  {% endif %}
+</dl>
+{% endblock %}

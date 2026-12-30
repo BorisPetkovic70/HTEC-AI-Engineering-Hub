@@ -18,8 +18,8 @@ target AI tool expects them (for example `.claude/skills/`) through per-tool **a
 - **Now: M1 (registry read path: browse & search).** We follow
   [`docs/plans/browse-and-search.md`](docs/plans/browse-and-search.md). Read it before working on this feature: it has
   the progress table, tasks, decisions and known traps.
-- **Next task:** review and merge PR 6a (package detail in the API), branch `feat/package-detail-api`. Then PR 6b (detail
-  page) and PR 6c (database or server down). Their commits are listed in the plan.
+- **Next task:** review and merge PR 6b (package detail in the portal), branch `feat/package-detail-portal`. Then PR 6c
+  (database or server down). Its commits are listed in the plan.
 - **Mentor review** of the ADRs and ERD is pending. The mentor lets Boris merge before it, so it doesn't block M1. The
   ADRs stay `proposed` and the ERD a draft until then.
 - **ADR-0001** tech stack: `proposed`

@@ -145,3 +145,11 @@ def test_unknown_package_gives_404(client: TestClient, path: str) -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Package not found"}
+
+
+def test_unknown_api_address_gives_json(client: TestClient) -> None:
+    response = client.get("/api/v1/missing")
+
+    # The portal shows a page here, which a CLI couldn't read.
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Not Found"}
