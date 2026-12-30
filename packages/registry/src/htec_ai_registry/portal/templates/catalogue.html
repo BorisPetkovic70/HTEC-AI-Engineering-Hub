@@ -39,7 +39,8 @@
   <div class="col">
     <article class="card h-100">
       <div class="card-body">
-        <h2 class="h6 card-title text-break">{{ package.name }}</h2>
+        {# No htmx for this link: it would look for the catalogue on the detail page, where it doesn't exist. #}
+        <h2 class="h6 card-title text-break"><a href="/packages/{{ package.name }}" hx-boost="false">{{ package.name }}</a></h2>
         <p class="mb-2">
           <span class="badge text-bg-primary">{{ package.type }}</span>
           <span class="text-body-secondary small">{{ package.latest_version }}</span>

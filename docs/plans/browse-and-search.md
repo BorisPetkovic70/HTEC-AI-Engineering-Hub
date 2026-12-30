@@ -419,7 +419,7 @@ One commit per box:
   latest version, author and publish date (in UTC). Tags link to the catalogue.
 - [x] `feat(registry): Show package dependencies`: each with its range and a link to its page. No link if it has only
   pre-releases.
-- [ ] `feat(registry): Link cards to the detail page`: with `hx-boost="false"`, see "Known traps".
+- [x] `feat(registry): Link cards to the detail page`: with `hx-boost="false"`, see "Known traps".
 
 **Tests:** AC1 to AC7 in the portal; a description containing HTML is shown as text; the API still answers an unknown
 address with JSON.

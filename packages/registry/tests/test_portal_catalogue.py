@@ -62,6 +62,18 @@ def test_card_shows_content_of_the_package(client: TestClient, add_package: AddP
         assert text in page
 
 
+@pytest.mark.usefixtures("seed_packages")
+def test_every_card_opens_the_page_of_its_package(client: TestClient) -> None:
+    page = client.get("/").text
+
+    names = card_names(page)
+    assert len(names) == 10
+    for name in names:
+        # Without hx-boost="false", a click changes the address but keeps showing the catalogue.
+        assert f'<a href="/packages/{name}" hx-boost="false">{name}</a>' in page
+        assert f"{name}</h1>" in client.get(f"/packages/{name}").text
+
+
 def test_html_in_a_description_is_shown_as_text(
     client: TestClient, add_package: AddPackage
 ) -> None:
