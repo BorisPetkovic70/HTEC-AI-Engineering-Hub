@@ -389,7 +389,7 @@ PR 6 was split, because together the parts would be far over 400 lines.
 One commit per box:
 
 - [x] `docs: Split package detail into three PRs`: this plan, and the "Next task" line in `CLAUDE.md`.
-- [ ] `feat(registry): Find a package by name`: `get_package` in the catalogue service, with the latest version and its
+- [x] `feat(registry): Find a package by name`: `get_package` in the catalogue service, with the latest version and its
   author. It gives `None` for an unknown package, one with only pre-releases, or a name that breaks the naming rules. Export
   the manifest's `PackageName` rule and use it for that check.
 - [ ] `feat(registry): Read package dependencies`: one more query, in a fixed order. It marks dependencies that have only
