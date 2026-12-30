@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import literal, select
+from sqlalchemy import create_engine, literal, select
 
 from htec_ai_registry.app import create_app
 from htec_ai_registry.dependencies import SessionDep
@@ -42,6 +42,48 @@ def test_health_works_while_database_is_down(monkeypatch: pytest.MonkeyPatch) ->
         response = client.get("/health")
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/", "/packages/@ana/git-helpers", "/api/v1/packages", "/api/v1/packages/@ana/git-helpers"],
+)
+def test_stopped_database_gives_503_without_details(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, path: str
+) -> None:
+    url = "postgresql+psycopg://db-user:db-password@localhost:1/db-name"
+    monkeypatch.setenv("HTEC_AI_DATABASE_URL", url)
+
+    with TestClient(create_app()) as client:
+        response = client.get(path)
+
+    assert response.status_code == 503
+    assert "try again later" in response.text
+    is_json = response.headers["content-type"] == "application/json"
+    assert is_json == path.startswith("/api/")
+    for detail in ("db-", "localhost", "127.0.0.1", "connection", "psycopg", "SELECT", "Traceback"):
+        assert detail not in response.text
+    # We need the reason ourselves, but never the password.
+    assert f"Database error on {path}: OperationalError: connection failed" in caplog.text
+    assert "db-password" not in caplog.text
+
+
+def test_no_free_connection_gives_503(monkeypatch: pytest.MonkeyPatch, database_url: str) -> None:
+    monkeypatch.setenv("HTEC_AI_DATABASE_URL", database_url)
+    app = create_app()
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        # Only one connection, and the test itself keeps it. This happens when a database hangs.
+        app.state.engine.dispose()
+        app.state.engine = create_engine(
+            database_url, pool_size=1, max_overflow=0, pool_timeout=0.01
+        )
+        with app.state.engine.connect():
+            response = client.get("/")
+        app.state.engine.dispose()
+
+    assert response.status_code == 503
+    assert "try again later" in response.text
 
 
 def test_does_not_start_without_database_setting(monkeypatch: pytest.MonkeyPatch) -> None:

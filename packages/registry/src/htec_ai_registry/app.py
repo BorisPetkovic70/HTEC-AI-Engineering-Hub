@@ -1,5 +1,6 @@
 """FastAPI application factory."""
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -9,13 +10,18 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as NoFreeConnectionError
 from starlette.exceptions import HTTPException
 
 from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
 from htec_ai_registry.db import make_engine
 from htec_ai_registry.portal import pages
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -53,6 +59,23 @@ def create_app() -> FastAPI:
         if _is_api(request):
             return await http_exception_handler(request, error)
         return pages.show_not_found(request)
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(NoFreeConnectionError)
+    async def database_problem(
+        request: Request, error: OperationalError | NoFreeConnectionError
+    ) -> Response:
+        """Ask to try again later: the database is down, too busy, or its disk is full, for example.
+
+        The reason is only for our own log.
+        """
+        # The original error leaves out the SQL and its values, which can hold a visitor's search.
+        reason = error.orig if isinstance(error, OperationalError) else error
+        kind = type(reason).__name__
+        logger.error("Database error on %s: %s: %s", request.url.path, kind, reason)
+        if _is_api(request):
+            return JSONResponse({"detail": "Registry not available, try again later"}, 503)
+        return pages.show_unavailable(request)
 
     @app.get("/health")
     def health() -> dict[str, str]:
