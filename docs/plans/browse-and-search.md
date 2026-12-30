@@ -29,8 +29,8 @@ in the PR.
 | 5a | `feat/more-seed-packages` | The other seven seed packages | merged | #11 |
 | 5b | `feat/search-packages-api` | Search and filters in the API | merged | #12 |
 | 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | merged | #13 |
-| 6a | `feat/package-detail-api` | Package detail in the API | in progress | |
-| 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | todo | |
+| 6a | `feat/package-detail-api` | Package detail in the API | merged | #14 |
+| 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | in progress | |
 | 6c | `feat/database-down-page` | Answers when the database or server is down | todo | |
 | 7 | `feat/render-readme` | README on the detail page | todo | |
 
@@ -411,7 +411,7 @@ character.
 
 One commit per box:
 
-- [ ] `test(registry): Read card names in one place`: a test helper that reads only the title of each card. Once cards have
+- [x] `test(registry): Read card names in one place`: a test helper that reads only the title of each card. Once cards have
   links, every name is on the page twice, which breaks 11 tests.
 - [ ] `feat(registry): Add page for unknown addresses`: every 404 in the portal gives the error page with a link to the
   catalogue. The API keeps its JSON errors.

@@ -20,6 +20,11 @@ def link(page: str, text: str) -> str | None:
     return unescape(match[1]) if match else None
 
 
+def card_names(page: str) -> list[str]:
+    """The package names in the card titles, in the order of the page. Finds linked titles too."""
+    return re.findall(r"<h2[^>]*>(?:<a[^>]*>)?(@[^<]+)<", page)
+
+
 def search_form(page: str) -> dict[str, str]:
     """The names and values that the browser sends when a visitor presses Search."""
     form = re.search(r'<form[^>]*role="search".*?</form>', page, re.DOTALL)
@@ -36,7 +41,7 @@ def test_page_shows_the_same_packages_as_the_api(client: TestClient) -> None:
 
     assert page.status_code == 200
     assert len(names) == 10
-    assert re.findall(r"@[a-z]+/[a-z-]+", page.text) == names
+    assert card_names(page.text) == names
 
 
 def test_card_shows_content_of_the_package(client: TestClient, add_package: AddPackage) -> None:
@@ -91,7 +96,7 @@ def test_next_links_lead_through_all_packages(client: TestClient) -> None:
     address: str | None = "/?per_page=1"
     while address:
         page = client.get(address).text
-        names += re.findall(r"@[a-z]+/[a-z-]+", page)
+        names += card_names(page)
         address = link(page, "Next")
 
     # One package per page also shows that the links keep per_page.
@@ -175,7 +180,7 @@ def test_invalid_input_shows_error_page(client: TestClient, query: str, refused:
 def test_search_shows_only_matches(client: TestClient) -> None:
     page = client.get("/?q=cpp+review").text
 
-    assert re.findall(r"@[a-z]+/[a-z-]+", page) == ["@embedded/cpp-code-review"]
+    assert card_names(page) == ["@embedded/cpp-code-review"]
 
 
 @pytest.mark.usefixtures("seed_packages")
@@ -207,7 +212,7 @@ def test_page_links_keep_the_search_text(client: TestClient) -> None:
 
     assert address is not None
     page = client.get(address).text
-    assert re.findall(r"@[a-z]+/[a-z-]+", page) == ["@embedded/cpp-coding-guidelines"]
+    assert card_names(page) == ["@embedded/cpp-coding-guidelines"]
 
 
 def active_tab(page: str) -> str:
@@ -239,7 +244,7 @@ def test_tab_shows_the_packages_of_its_type(
     page = client.get(address).text
 
     assert items
-    assert re.findall(r"@[a-z]+/[a-z-]+", page) == [item["name"] for item in items]
+    assert card_names(page) == [item["name"] for item in items]
     assert active_tab(page) == label
 
 
@@ -278,7 +283,7 @@ def test_tag_on_a_card_shows_the_packages_with_that_tag(client: TestClient) -> N
 
     page = client.get(address).text
 
-    assert re.findall(r"@[a-z]+/[a-z-]+", page) == [
+    assert card_names(page) == [
         "@embedded/cpp-code-review",
         "@platform/security-reviewer",
     ]
