@@ -1,3 +1,5 @@
+import io
+import tarfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from htec_ai_registry.storage import LocalStorage
 
 SEED_FOLDER = Path(__file__).parents[1] / "seed"
 AddPackage = Callable[..., None]
+MakeArchive = Callable[[dict[str, bytes]], bytes]
 
 
 @pytest.fixture(scope="session")
@@ -103,3 +106,19 @@ def add_package(session: Session, tmp_path: Path) -> AddPackage:
         add_version(session, storage, manifest=manifest, archive=b"archive", author=author)
 
     return add
+
+
+@pytest.fixture
+def make_archive() -> MakeArchive:
+    """Pack files as `.tar.gz`, without the checks of the real service."""
+
+    def make(files: dict[str, bytes]) -> bytes:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        return buffer.getvalue()
+
+    return make

@@ -468,7 +468,7 @@ safe without any cleaning. This review is then only about broken archives, and t
 One commit per box:
 
 - [x] `docs: Split README into three PRs`: this plan, and the "Next task" line in `CLAUDE.md`.
-- [ ] `feat(registry): Read the README from an archive`: `read_readme` in `services/readme.py`, in memory and without
+- [x] `feat(registry): Read the README from an archive`: `read_readme` in `services/readme.py`, in memory and without
   unpacking to disk. At most 10 MB unpacked and 200,000 bytes of README. Only a regular file counts, because a link could
   point to another file. Every problem becomes one `ReadmeError`.
 - [ ] `feat(registry): Connect the app to the storage`: `StorageDep` in `dependencies.py`, like the database session.
