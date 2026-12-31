@@ -74,6 +74,10 @@ takes about 0.6 s, and the slowest hostile one we tried 3.7 s (2026-12-30). Keep
 versions never change, or lower the size limit, which changes the spec. Publishing also sets the final limit for the
 unpacked size; the 10 MB of PR 7a is a first value.
 
+**Later: check the README when publishing.** Refuse a version whose README is over 200 KB or isn't UTF-8, and tell the
+author why. Otherwise it shows "README unavailable" forever, because published versions can't change. Put this in the
+publishing spec.
+
 **Later: a `Content-Security-Policy` header.** The browser itself then refuses scripts and images from other sites: a third
 layer after PR 7b. It isn't in the original scope, so ask the mentor.
 

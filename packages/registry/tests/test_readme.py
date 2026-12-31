@@ -42,7 +42,8 @@ def test_refuses_readme_over_200_kb(storage: LocalStorage, make_archive: MakeArc
 
 
 def test_refuses_missing_archive(storage: LocalStorage) -> None:
-    with pytest.raises(ReadmeError):
+    # The system's reason tells a lost file from wrong permissions in our log.
+    with pytest.raises(ReadmeError, match="No such file"):
         read_readme(storage, KEY)
 
 
@@ -94,9 +95,10 @@ def test_refuses_readme_that_is_a_link(storage: LocalStorage) -> None:
 def test_refuses_archive_that_unpacks_to_over_10_mb(
     storage: LocalStorage, make_archive: MakeArchive
 ) -> None:
-    archive = make_archive({"README.md": b"# Title", "zeros.bin": b"\0" * 10_000_001})
+    archive = make_archive({"README.md": b"# Title", "zeros.bin": b"\0" * 11_000_000})
     assert len(archive) < 20_000  # its own size gives no warning
-    storage.put(KEY, archive)
+    # Unpacking must stop at the limit. If it went on, the bad bytes would give another error.
+    storage.put(KEY, archive + b"not gzip")
 
     with pytest.raises(ReadmeError, match="10000000 bytes"):
         read_readme(storage, KEY)
@@ -111,5 +113,5 @@ def test_refuses_archive_that_makes_tarfile_recurse(storage: LocalStorage) -> No
     block = entry.tobuf(tarfile.GNU_FORMAT) + b"a".ljust(512, b"\0")
     storage.put(KEY, gzip.compress(block * 5_000))
 
-    with pytest.raises(ReadmeError):
+    with pytest.raises(ReadmeError, match="RecursionError"):
         read_readme(storage, KEY)

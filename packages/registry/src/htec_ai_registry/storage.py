@@ -56,7 +56,7 @@ class LocalStorage:
         try:
             return self._path(key).read_bytes()
         except OSError as error:
-            raise StorageError(f"{key} can't be read") from error
+            raise StorageError(f"{key} can't be read: {error.strerror}") from error
 
     def exists(self, key: str) -> bool:
         return self._path(key).is_file()
