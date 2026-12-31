@@ -1,5 +1,6 @@
 """Page routes of the portal."""
 
+import logging
 import math
 from datetime import UTC
 from pathlib import Path
@@ -15,10 +16,14 @@ from htec_ai_registry.dependencies import (
     PerPageParam,
     SearchParam,
     SessionDep,
+    StorageDep,
     TagParam,
     TypeParam,
 )
 from htec_ai_registry.services import catalogue
+from htec_ai_registry.services.readme import ReadmeError, read_readme
+
+logger = logging.getLogger(__name__)
 
 FOLDER = Path(__file__).parent
 STATIC_FOLDER = FOLDER / "static"
@@ -73,15 +78,24 @@ def show_catalogue(
 
 
 @router.get("/packages/{namespace}/{name}")
-def show_package(request: Request, session: SessionDep, namespace: str, name: str) -> HTMLResponse:
+def show_package(
+    request: Request, session: SessionDep, storage: StorageDep, namespace: str, name: str
+) -> HTMLResponse:
     """Show the latest stable version of one package. The namespace includes its `@`."""
     package = catalogue.get_package(session, namespace=namespace, name=name)
     if package is None:
         raise HTTPException(404)
+    try:
+        readme = read_readme(storage, package.storage_key)
+    except ReadmeError as error:
+        # The rest of the page still works. The reason is only for our own log.
+        logger.warning("README of %s unavailable: %s", package.name, error)
+        readme = None
     context = {
         "package": package,
         # The database can use any time zone, so choose one for the date.
         "published_on": package.published_at.astimezone(UTC).date(),
+        "readme": readme,
     }
     return templates.TemplateResponse(request, "package.html", context)
 

@@ -472,7 +472,7 @@ One commit per box:
   unpacking to disk. At most 10 MB unpacked and 200,000 bytes of README. Only a regular file counts, because a link could
   point to another file. Every problem becomes one `ReadmeError`.
 - [x] `feat(registry): Connect the app to the storage`: `StorageDep` in `dependencies.py`, like the database session.
-- [ ] `feat(registry): Show the README as plain text`: "README unavailable" if it can't be read, with the reason only in
+- [x] `feat(registry): Show the README as plain text`: "README unavailable" if it can't be read, with the reason only in
   our log. `get_package` also gives the storage key, from the same query as the version, but the API doesn't send it.
 
 **Tests first (service):** the text is returned, also with a BOM; 200,000 bytes work and 200,001 don't; refused are a

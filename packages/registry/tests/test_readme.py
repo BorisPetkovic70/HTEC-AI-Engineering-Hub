@@ -4,7 +4,6 @@ import gzip
 import io
 import tarfile
 from collections.abc import Callable
-from pathlib import Path
 
 import pytest
 
@@ -13,11 +12,6 @@ from htec_ai_registry.storage import LocalStorage
 
 KEY = "embedded/cpp-code-review/1.0.0.tar.gz"
 MakeArchive = Callable[[dict[str, bytes]], bytes]
-
-
-@pytest.fixture
-def storage(tmp_path: Path) -> LocalStorage:
-    return LocalStorage(tmp_path / "storage")
 
 
 def test_returns_text_of_the_readme(storage: LocalStorage, make_archive: MakeArchive) -> None:

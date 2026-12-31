@@ -39,4 +39,10 @@
   {% endfor %}
   {% endif %}
 </dl>
+<h2 class="h5">README</h2>
+{% if readme is none %}
+<p class="text-body-secondary">README unavailable</p>
+{% else %}
+<pre>{{ readme }}</pre>
+{% endif %}
 {% endblock %}

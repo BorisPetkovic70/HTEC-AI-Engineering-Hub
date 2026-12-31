@@ -37,6 +37,7 @@ def test_shows_everything_from_the_latest_version(
         published_at=session.scalars(select(func.now())).one(),
         author=Author(handle="ana", display_name="Ana"),
         dependencies=[],
+        storage_key="embedded/cpp-code-review/1.10.0.tar.gz",
     )
 
 
