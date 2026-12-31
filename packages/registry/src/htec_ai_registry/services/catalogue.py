@@ -125,6 +125,7 @@ class PackageDetail:
     published_at: datetime
     author: Author
     dependencies: list[PackageDependency]
+    storage_key: str  # where its archive is; never shown to visitors
 
 
 def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail | None:
@@ -144,6 +145,7 @@ def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail
             Version.targets,
             Version.version,
             Version.published_at,
+            Version.storage_key,
             User.handle,
             User.display_name,
         )
@@ -165,6 +167,7 @@ def get_package(session: Session, *, namespace: str, name: str) -> PackageDetail
         published_at=row.published_at,
         author=Author(handle=row.handle, display_name=row.display_name),
         dependencies=_list_dependencies(session, row.version_id),
+        storage_key=row.storage_key,
     )
 
 

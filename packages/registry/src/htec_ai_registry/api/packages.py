@@ -62,7 +62,7 @@ def list_packages(
     return PackageList(items=result.items, total=result.total, page=page, per_page=per_page)
 
 
-# response_model sends only the fields listed there, so has_page stays out of the API.
+# response_model sends only the fields listed there, so not has_page and storage_key.
 @router.get("/{namespace}/{name}", response_model=PackageResponse)
 def get_package(session: SessionDep, namespace: str, name: str) -> catalogue.PackageDetail:
     """Show the latest stable version of one package. The namespace includes its `@`."""

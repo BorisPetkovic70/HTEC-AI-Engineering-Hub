@@ -31,8 +31,10 @@ in the PR.
 | 5c | `feat/search-packages-portal` | Search box, tabs, tag links, htmx | merged | #13 |
 | 6a | `feat/package-detail-api` | Package detail in the API | merged | #14 |
 | 6b | `feat/package-detail-portal` | Detail page, links from the cards, 404 page | merged | #15 |
-| 6c | `feat/database-down-page` | Answers when the database or server is down | in progress | |
-| 7 | `feat/render-readme` | README on the detail page | todo | |
+| 6c | `feat/database-down-page` | Answers when the database or server is down | merged | #16 |
+| 7a | `feat/read-readme` | README from the archive, as plain text | in progress | |
+| 7b | `feat/render-readme` | README as safe HTML | todo | |
+| 7c | `docs/finish-browse` | Final check, close the milestone | todo | |
 
 Status is `todo`, `in progress` or `merged`. A PR can't record its own merge, so the next PR sets it to `merged`.
 
@@ -66,6 +68,18 @@ details, and with htmx a click then does nothing. The specs don't cover this cas
 **Later: several tags at once.** Clicking a second tag adds it instead of replacing the first (`?tag=cpp&tag=git`), and a
 package must have all of them. In its own PR, once packages have enough tags to make it useful. It changes the inputs and
 R5 of the spec. Links with one tag keep working.
+
+**Later: faster READMEs, before others can publish.** Every page view renders the README again. A normal one of 200 KB
+takes about 0.6 s, and the slowest hostile one we tried 3.7 s (2026-12-30). Keep the HTML in memory per version, because
+versions never change, or lower the size limit, which changes the spec. Publishing also sets the final limit for the
+unpacked size; the 10 MB of PR 7a is a first value.
+
+**Later: check the README when publishing.** Refuse a version whose README is over 200 KB or isn't UTF-8, and tell the
+author why. Otherwise it shows "README unavailable" forever, because published versions can't change. Put this in the
+publishing spec.
+
+**Later: a `Content-Security-Policy` header.** The browser itself then refuses scripts and images from other sites: a third
+layer after PR 7b. It isn't in the original scope, so ask the mentor.
 
 ## Decisions
 
@@ -447,28 +461,69 @@ One commit per box:
 restart. Then stop the app and click a tab.
 **Done when:** a stopped database gives a readable error page, and no click does nothing when the server is gone.
 
-### PR 7: README on the detail page (`feat/render-readme`)
+### PR 7a: read the README (`feat/read-readme`)
 
-The riskiest PR: a README is untrusted content shown in a visitor's browser.
+PR 7 was split, because together the parts would be far over 400 lines. Plain text comes first: Jinja escapes it, so it's
+safe without any cleaning. This review is then only about broken archives, and the one of PR 7b only about hostile HTML.
 
-**Read first:** `docs/specs/view-package.md`; "Showing package content" and "Archives" in
+**Read first:** R5, R9, R10 and AC14 in `docs/specs/view-package.md`; "Archives" in
 `.claude/skills/review-pr/references/security.md`.
 
-- [ ] Read `README.md` from the stored archive in memory, with a size limit and without unpacking to disk.
-- [ ] Turn it into HTML, then clean it with `nh3` and an allowlist of tags, attributes and link types.
-- [ ] Replace images with their description text, and make only `http` and `https` links clickable. Tried on 2026-12-24:
-  markdown-it-py with `html=False` and its own render rule for images, then `nh3.clean` with `url_schemes` and
-  `url_relative="deny"`, gives what the spec asks for.
-- [ ] If the archive or README can't be read, show "README unavailable" and keep the rest of the page working.
-- [ ] Finish: set both specs to `done`, update `CLAUDE.md`, and replace the "Not built yet" list and the illustrative
-  examples in the `testing` skill with links to the real files.
+One commit per box:
 
-**Tests first:** `<script>`, `javascript:` links, `onclick` and `hx-*` attributes don't survive; headings, lists, links
-and code blocks do; a README over the limit and a missing archive both show the message.
+- [x] `docs: Split README into three PRs`: this plan, and the "Next task" line in `CLAUDE.md`.
+- [x] `feat(registry): Read the README from an archive`: `read_readme` in `services/readme.py`, in memory and without
+  unpacking to disk. At most 10 MB unpacked and 200,000 bytes of README. Only a regular file counts, because a link could
+  point to another file. Every problem becomes one `ReadmeError`.
+- [x] `feat(registry): Connect the app to the storage`: `StorageDep` in `dependencies.py`, like the database session.
+- [x] `feat(registry): Show the README as plain text`: "README unavailable" if it can't be read, with the reason only in
+  our log. `get_package` also gives the storage key, from the same query as the version, but the API doesn't send it.
 
-**Try it:** open each seeded package, then a test package whose README tries to run a script.
+**Tests first (service):** the text is returned, also with a BOM; 200,000 bytes work and 200,001 don't; refused are a
+missing or damaged archive, one without a README, a README that isn't UTF-8 or is a link, and a small archive that unpacks
+to over 10 MB.
+**Tests after (page):** the README is that of the latest version; AC14 with the other details still visible; the storage
+key is in neither the page nor the API; HTML in a README is shown as text.
+
+**Try it:** `make dev` and open every seeded package. Move one archive out of `.local/storage`, reload, and move it back.
+**Done when:** every seeded package shows its README text, and a missing archive hides nothing else.
+
+### PR 7b: format the README (`feat/render-readme`)
+
+The riskiest PR: a README is untrusted content shown in a visitor's browser. Two layers protect against it: the Markdown
+library shows HTML in a README as text, and `nh3` then removes everything that isn't in an allowlist.
+
+**Read first:** R6 to R8 and AC9 to AC13 in `docs/specs/view-package.md`; "Showing package content" in
+`.claude/skills/review-pr/references/security.md`.
+
+One commit per box:
+
+- [ ] `feat(registry): Turn Markdown into safe HTML`: `render` and `clean` in `portal/markdown.py`. markdown-it-py with
+  `html=False` and tables, then `nh3.clean` with `url_schemes` and `url_relative="deny"`, so only `http` and `https` links
+  can be clicked. Add `nh3` to `make check-cli-deps`, but not `markdown-it-py`: the CLI already gets it through `typer`.
+- [ ] `feat(registry): Replace README images with text`: a render rule that gives the escaped description.
+- [ ] `feat(registry): Show the formatted README`: `| safe` in `package.html`, with the reason in a comment, and CSS for
+  headings and tables.
+
+**Tests first:** AC10 to AC13; headings, lists, tables, code blocks and emphasis are formatted; `clean` alone removes
+scripts, images, forms, `onclick`, `hx-*`, `data-hx-*`, `class`, `id` and `title`.
+**Tests after (page):** AC9; one hostile README through the whole page. Remove each layer once: a test must fail.
+
+**Try it:** open each seeded package, then a test package with a hostile README. The Network tab of the browser shows no
+request to another site.
+**Done when:** AC9 to AC14 pass.
+
+### PR 7c: finish browse and search (`docs/finish-browse`)
+
+Separate, because the final check needs PR 7b on `main`. Run that check first; a bug found there gets its own `fix/` PR.
+
+One commit per box:
+
+- [ ] `docs(testing): Link to the real tests`: in the `testing` skill, replace the illustrative examples that now exist. The
+  CLI install example and the git storage under "Not built yet" stay.
+- [ ] `docs: Finish browse and search`: set both specs to `done`, and update the status in `CLAUDE.md` and `README.md`.
+
 **Done when:** the final check below passes.
-**Commits:** list them here before starting the PR.
 
 ## Known traps
 
@@ -504,6 +559,13 @@ and code blocks do; a README over the limit and a missing archive both show the 
 - **Archive bytes:** gzip stores the current time, so building an archive twice gives two checksums. Set the time to 0.
   The default compression level differs between Python versions too, so set it to 9.
 - **Search text:** `%` and `_` are wildcards in SQL `LIKE`, so escape them.
+- **Errors from damaged archives (PR 7a):** `gzip` and `tarfile` raise at least nine kinds, also `RecursionError`. Tried
+  with about 400,000 damaged archives on 2026-12-30. Catch `Exception` around the reading, not a list.
+- **BOM in a README (PR 7a):** some Windows editors write this invisible marker at the start, and then the first heading
+  isn't recognised. Decode with `utf-8-sig`, which drops it.
+- **`nh3` and `title` (PR 7b):** it keeps `title` attributes unless the allowed attributes contain `"*": set()`.
+- **Two layers hide each other (PR 7b):** the Markdown library already stops hostile HTML, so tests stay green without `nh3`.
+  Test `clean` directly too.
 - **Seed content:** `make check-hosts` also scans the seed packages, so they can't mention a git host.
 
 ## Not checked yet
@@ -519,9 +581,11 @@ and code blocks do; a README over the limit and a missing archive both show the 
 
 ## Final check
 
-From a fresh clone of `main`, with Docker running:
+From a fresh clone of `main`, with Docker running. The clone needs its own database: `compose.yaml` has a fixed project
+name, so it would share the one of your usual folder, and `make seed` would miss the archives. Run `docker compose stop` in
+your usual folder, then `export COMPOSE_PROJECT_NAME=htec-check` in the terminal of the clone (not tried yet).
 
-1. `make install db migrate seed dev`, then open `http://localhost:8001`.
+1. `cp .env.example .env`, then `make install db migrate seed dev`, and open `http://localhost:8001`.
 2. Find each seeded package by name, then by tag, and open its detail page with README.
 3. Click all seven tabs, search `zzz`, and open `/packages/@embedded/missing`.
 4. Stop the database and reload: a clear error page.

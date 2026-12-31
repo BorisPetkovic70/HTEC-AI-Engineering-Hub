@@ -1,4 +1,4 @@
-"""Starting the app and connecting it to the database."""
+"""Starting the app and connecting it to the database and the storage."""
 
 from pathlib import Path
 
@@ -8,7 +8,8 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, literal, select
 
 from htec_ai_registry.app import create_app
-from htec_ai_registry.dependencies import SessionDep
+from htec_ai_registry.dependencies import SessionDep, StorageDep
+from htec_ai_registry.storage import LocalStorage
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +33,25 @@ def test_route_can_query_the_configured_database(
         response = client.get("/probe")
 
     assert response.json() == 42
+
+
+def test_route_can_read_the_configured_storage(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    folder = tmp_path / "archives"
+    LocalStorage(folder).put("ana/git-helpers/1.0.0.tar.gz", b"archive")
+    monkeypatch.setenv("HTEC_AI_STORAGE_DIR", str(folder))
+    monkeypatch.setenv("HTEC_AI_DATABASE_URL", "postgresql+psycopg://u:p@localhost:1/db")
+    app = create_app()
+
+    @app.get("/probe")
+    def probe(storage: StorageDep) -> str:
+        return storage.get("ana/git-helpers/1.0.0.tar.gz").decode()
+
+    with TestClient(app) as client:
+        response = client.get("/probe")
+
+    assert response.json() == "archive"
 
 
 def test_health_works_while_database_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,8 +106,10 @@ def test_no_free_connection_gives_503(monkeypatch: pytest.MonkeyPatch, database_
     assert "try again later" in response.text
 
 
-def test_does_not_start_without_database_setting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("HTEC_AI_DATABASE_URL", raising=False)
+@pytest.mark.parametrize("setting", ["database_url", "storage_dir"])
+def test_does_not_start_without_setting(monkeypatch: pytest.MonkeyPatch, setting: str) -> None:
+    monkeypatch.setenv("HTEC_AI_DATABASE_URL", "postgresql+psycopg://u:p@localhost:1/db")
+    monkeypatch.delenv(f"HTEC_AI_{setting.upper()}")
 
-    with pytest.raises(ValidationError, match="database_url"), TestClient(create_app()):
+    with pytest.raises(ValidationError, match=setting), TestClient(create_app()):
         pass

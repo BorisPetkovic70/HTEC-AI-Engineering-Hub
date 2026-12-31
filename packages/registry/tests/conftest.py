@@ -1,3 +1,5 @@
+import io
+import tarfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from testcontainers.community.postgres import PostgresContainer
 from htec_ai_manifest import Manifest
 from htec_ai_registry.app import create_app
 from htec_ai_registry.db import make_engine
-from htec_ai_registry.dependencies import get_session
+from htec_ai_registry.dependencies import get_session, get_storage
 from htec_ai_registry.models import Group, User
 from htec_ai_registry.seed import seed
 from htec_ai_registry.services.publishing import add_version
@@ -20,6 +22,7 @@ from htec_ai_registry.storage import LocalStorage
 
 SEED_FOLDER = Path(__file__).parents[1] / "seed"
 AddPackage = Callable[..., None]
+MakeArchive = Callable[[dict[str, bytes]], bytes]
 
 
 @pytest.fixture(scope="session")
@@ -62,28 +65,36 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> TestClient:
-    """The app, using the test's own session."""
+def storage(tmp_path: Path) -> LocalStorage:
+    """An empty storage."""
+    return LocalStorage(tmp_path / "storage")
+
+
+@pytest.fixture
+def client(session: Session, storage: LocalStorage) -> TestClient:
+    """The app, using the test's own session and storage."""
     app = create_app()
     app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_storage] = lambda: storage
     return TestClient(app)
 
 
 @pytest.fixture
-def seed_packages(session: Session, tmp_path: Path) -> None:
+def seed_packages(session: Session, storage: LocalStorage) -> None:
     """The packages of `make seed`."""
-    seed(session, LocalStorage(tmp_path / "storage"), SEED_FOLDER)
+    seed(session, storage, SEED_FOLDER)
 
 
 @pytest.fixture
-def add_package(session: Session, tmp_path: Path) -> AddPackage:
+def add_package(session: Session, storage: LocalStorage) -> AddPackage:
     """Add a version through the real service, which also sets the latest version."""
-    storage = LocalStorage(tmp_path / "storage")
     author = User(handle="ana", display_name="Ana", email="ana@example.com")
     session.add(author)
     session.flush()
 
-    def add(name: str, version: str = "1.0.0", **fields: object) -> None:
+    def add(
+        name: str, version: str = "1.0.0", *, archive: bytes = b"archive", **fields: object
+    ) -> None:
         namespace = name.removeprefix("@").split("/")[0]
         if session.scalar(select(Group).where(Group.name == namespace)) is None:
             session.add(Group(name=namespace, kind="team"))
@@ -100,6 +111,22 @@ def add_package(session: Session, tmp_path: Path) -> AddPackage:
             }
             | fields
         )
-        add_version(session, storage, manifest=manifest, archive=b"archive", author=author)
+        add_version(session, storage, manifest=manifest, archive=archive, author=author)
 
     return add
+
+
+@pytest.fixture
+def make_archive() -> MakeArchive:
+    """Pack files as `.tar.gz`, without the checks of the real service."""
+
+    def make(files: dict[str, bytes]) -> bytes:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        return buffer.getvalue()
+
+    return make
