@@ -20,16 +20,19 @@ from htec_ai_registry.api import packages
 from htec_ai_registry.config import Settings
 from htec_ai_registry.db import make_engine
 from htec_ai_registry.portal import pages
+from htec_ai_registry.storage import LocalStorage
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    """Create the database engine when the server starts, and close its connections at the end."""
+    """Connect the app to its database and storage, and close the connections at the end."""
     # A missing setting stops the server here, and not at the first request.
-    engine = make_engine(str(Settings().database_url))
+    settings = Settings()
+    engine = make_engine(str(settings.database_url))
     app.state.engine = engine
+    app.state.storage = LocalStorage(settings.storage_dir)
     yield
     engine.dispose()
 

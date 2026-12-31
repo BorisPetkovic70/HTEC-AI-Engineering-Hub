@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from htec_ai_manifest import PackageType
 from htec_ai_registry.services.catalogue import DEFAULT_PER_PAGE, FIRST_PAGE
+from htec_ai_registry.storage import Storage
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -18,6 +19,15 @@ def get_session(request: Request) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_storage(request: Request) -> Storage:
+    """Give the storage that holds the package archives."""
+    storage: Storage = request.app.state.storage
+    return storage
+
+
+StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 def _empty_means(default: int | None) -> Callable[[object], object]:
